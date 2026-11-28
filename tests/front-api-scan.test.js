@@ -58,6 +58,20 @@ fetch('/api/leads', { method: 'POST', body: JSON.stringify(formData) });`,
     expect(frontApiScan(dir).find((e) => e.path === '/api/leads').sends).toEqual([]);
   });
 
+  it('sends: bodies con llamadas anidadas no se truncan', () => {
+    const dir = app({
+      'src/a.jsx': `fetch('/api/orders', { method: 'POST', body: JSON.stringify({ items, total: Number(total), phone: String(phone) }) });`,
+    });
+    expect(frontApiScan(dir)[0].sends).toEqual(['items', 'total', 'phone']);
+  });
+
+  it('api.get con config axios ({params:{q}}) no cuenta como body', () => {
+    const dir = app({
+      'src/lib/api.js': `api.get('/api/search', { params: { q } });`,
+    });
+    expect(frontApiScan(dir)[0].sends).toEqual([]);
+  });
+
   it('sends: segundo arg literal de api.post es body', () => {
     const dir = app({
       'src/lib/api.js': `api.post('/api/orders', { items, total });`,

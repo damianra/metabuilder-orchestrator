@@ -27,7 +27,7 @@ Contexto para implementadores — lo que YA existe y no se reinventa:
 
 | Pieza | Estado actual |
 | --- | --- |
-| `src/tools/front-api-scan.js` | Extrae `[{method, path, file, fields}]` de `fetch`/`api.*` del front — hoy solo se usa en `--extend` y se descarta |
+| `src/tools/front-api-scan.js` | Extrae `[{method, path, query, calledFrom, sends, consumes[{name,type}]}]` de `fetch`/`api.*` del front; `buildContract()` lo envuelve en `data-contract.json` |
 | `src/tools/api-surface.js` | Endpoints registrados en el backend; el dashboard los muestra (tabla "API") |
 | `src/tools/contract-test.js` | Test estático por endpoint que viaja con la app |
 | `src/tools/ui-action-scan.js` | `missing-endpoint` (front llama `/api/*` inexistente) → findings del `review` → `fixer` |

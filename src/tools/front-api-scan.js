@@ -203,9 +203,25 @@ function push(out, seen, method, path, file, { sends = [], consumes = [], query 
   });
 }
 
+// El call completo (parens balanceados): `fetch('/api/x', {body:
+// JSON.stringify({phone: String(phone)})})` — cortar en el primer
+// `)` trunca el literal si el body tiene llamadas anidadas.
 const tailOf = (src, m) => {
-  const close = src.indexOf(')', m.index + m[0].length);
-  return src.slice(m.index, close > 0 ? close : m.index + m[0].length + 200);
+  const open = src.indexOf('(', m.index);
+  if (open < 0) return src.slice(m.index, m.index + 300);
+  let depth = 0;
+  let end = -1;
+  for (let i = open; i < src.length && i < open + 2000; i++) {
+    if (src[i] === '(') depth++;
+    else if (src[i] === ')') {
+      depth--;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  return src.slice(m.index, end > 0 ? end : open + 300);
 };
 
 /**
@@ -246,9 +262,12 @@ export function frontApiScan(dir) {
       /\b(?:api|client|http)\.(get|post|put|patch|delete)\s*\(\s*['"`](\/api\/[^'"`]*)['"`]/g,
     )) {
       const tail = tailOf(src, m);
-      push(out, seen, m[1].toUpperCase(), normalizePath(m[2]), rel, {
+      const method = m[1].toUpperCase();
+      push(out, seen, method, normalizePath(m[2]), rel, {
         query: queryKeys(m[2]),
-        sends: sendsAfter(tail, { apiCall: true }),
+        // En GET el segundo arg literal es config (axios `{params:{q}}`),
+        // no body — solo POST/PUT/PATCH/DELETE lo tratan como sends.
+        sends: sendsAfter(tail, { apiCall: method !== 'GET' }),
         consumes: consumesAfter(src, m.index + m[0].length),
       });
     }
