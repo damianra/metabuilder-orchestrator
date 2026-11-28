@@ -239,17 +239,23 @@ generada — es el contrato que builder/fixer/reviewer leen.
 `error` + `prompt` equivalente), `infer` opcional (regex de detección
 sobre la idea) y `overlayDir` opcional (`src/compliance/overlays/<id>/`
 — archivos que preflight copia al proyecto cuando el perfil está
-activo, p.ej. `CookieBanner.jsx`/`AgeGate.jsx` en `src/components/`:
-componentes listos para integrar, no prompt-only). `resolveCompliance` arma la lista de perfiles activos:
+activo, p.ej. `CookieBanner.jsx`/`AgeGate.jsx`/`LegalPages.jsx` en
+`src/components/` y `legal.config.js` en `src/` (fiscal): componentes
+listos para integrar, no prompt-only). `resolveCompliance` arma la lista de perfiles activos:
 **base siempre** (`privacidad`+`notfound` cuando el scope tiene
 frontend — el usuario no tiene que pedirlos) + inferidos por la idea +
 explícitos del flag `--compliance a,b,c` (aditivo — nunca quita la
 base; id inválido → exit 2). El scope filtra: `auth` solo si hay
 backend; `privacidad`/`notfound`/`cookies`/`terminos`/`menores`/`fiscal` solo
 si hay frontend. `fiscal` se infiere por la idea (tienda/venta/pedidos/
-facturación — Ley 22.802): footer con razón social + CUIT leídos de
-`src/legal.config.js` (campos vacíos no renderizan; todos vacíos →
-"Datos fiscales a confirmar").
+facturación — Ley 22.802): su overlay copia `src/legal.config.js`
+(`LEGAL_INFO` — un solo archivo que el cliente edita) +
+`LegalPages.jsx` (`FiscalFooter`, `PrivacidadPage`, `TerminosPage`,
+`ArrepentimientoSection` — interpolan LEGAL_INFO, campos vacíos no
+renderizan, sin react-markdown ni dangerouslySetInnerHTML); el
+promptBlock ordena montar footer en todas las páginas + páginas
+/privacidad /terminos + arrepentimiento (Ley 24.240, 10 días) e
+"IVA incluido" cuando hay venta online.
 
 `applyCompliance(plan, ids)` corre en el planner junto a `applyArch`:
 si algún paso del tipo requerido ya cubre las keywords del perfil lo
