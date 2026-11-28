@@ -92,6 +92,7 @@ export default function PymeWizard({ onEnqueued }) {
   const [error, setError] = useState(null);
   const [job, setJob] = useState(null); // {id, projectSlug?}
   const [backendBusy, setBackendBusy] = useState(false);
+  const [backendQueued, setBackendQueued] = useState(false);
 
   useEffect(() => {
     api.options().then(setOptions).catch(() => setOptions({ compliance: [] }));
@@ -162,7 +163,8 @@ export default function PymeWizard({ onEnqueued }) {
     setError(null);
     try {
       const r = await api.action(job.projectSlug, { action: 'add-backend' });
-      if (!r?.job) setError('no se pudo encolar add-backend');
+      if (r?.job) setBackendQueued(true);
+      else setError('no se pudo encolar add-backend');
     } catch (e) {
       setError(e.message);
     } finally {
@@ -350,7 +352,7 @@ export default function PymeWizard({ onEnqueued }) {
               <a href="#/" className={`${btn} text-accent-300 ring-1 ring-accent-400/50 hover:bg-accent-500/10`}>
                 Diseñar app
               </a>
-              {form.scope === 'frontend' && job?.projectSlug && job?.status === 'done' && (
+              {form.scope === 'frontend' && job?.projectSlug && job?.status === 'done' && !backendQueued && (
                 <button
                   onClick={addBackend}
                   disabled={backendBusy}
@@ -359,6 +361,11 @@ export default function PymeWizard({ onEnqueued }) {
                   {backendBusy ? <LoaderCircle size={13} className="animate-spin" /> : <Plus size={13} />}
                   agregar backend
                 </button>
+              )}
+              {backendQueued && (
+                <span className="flex items-center gap-1.5 text-xs text-emerald-300">
+                  <CircleCheckBig size={13} /> backend encolado — se agrega cuando el worker lo tome.
+                </span>
               )}
             </div>
             {form.scope === 'frontend' && job?.status !== 'done' && (

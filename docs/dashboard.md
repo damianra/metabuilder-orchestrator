@@ -278,7 +278,7 @@ La vista principal son seis tabs — **"PyME"** (`#/pyme`,
 tipo de comercio (preset → vertical+scope+compliance+idea base),
 datos (nombre/WhatsApp), opciones (scope/compliance/github),
 confirmación con resumen → `POST /api/runs`, y estado final con
-link al proyecto (poll de `/api/jobs` hasta ~40s; `add-backend`
+link al proyecto (poll de `/api/jobs` hasta ~15 min; `add-backend`
 solo cuando el job termina en `done` — el slug se deriva de los
 args antes de que el dir exista) — sin iframe del Design Studio),
 **"Proyectos"** (`#/proyectos`,
