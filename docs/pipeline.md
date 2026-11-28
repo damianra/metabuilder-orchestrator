@@ -22,8 +22,12 @@ verifica cada sospechoso antes de reportarlo) y los
 `contract-missing` de `contractCheck` (v16: diff de
 `data-contract.json` — o re-scan en vivo si no existe — contra
 `apiSurfaceFor`, normalizando segmentos dinámicos `:param`/`{id}`/`<id>`
-a `{param}` para no falso-positivar parametrizados; solo corre con
-backend).
+a `{param}` + numéricos/uuid; solo corre con
+backend) y `compliance-missing` de `fiscalCheck` (v16: solo si el
+perfil `fiscal` resuelve vía complianceFor — grep de marcadores
+`cuit`/`arrepentimiento`/`FiscalFooter`/`LEGAL_INFO` en `src/`
+excluyendo los archivos propios del overlay, que existen aunque
+nunca se monten).
 Responde `RESULT: APPROVED`
 (→ finalize) o `RESULT: ISSUES` (→ fixer corrige, consume finalRetries,
 vuelve a finalVerify). El repo remoto se crea recién en finalize: evita

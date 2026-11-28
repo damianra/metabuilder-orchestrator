@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { contractCheck } from '../src/tools/contract-check.js';
+import { contractCheck, fiscalCheck } from '../src/tools/contract-check.js';
 
 let dir;
 beforeEach(() => {
@@ -81,5 +81,51 @@ describe('contractCheck', () => {
   it('surface pasada por el caller se usa (kind irrelevante)', () => {
     contract([{ method: 'GET', path: '/api/x/:param', calledFrom: [] }]);
     expect(contractCheck(dir, { surface: [{ method: 'GET', path: '/api/x/:slug' }] })).toEqual([]);
+  });
+
+  it('id literal numérico del front no falso-positiva contra :id', () => {
+    contract([{ method: 'GET', path: '/api/items/42', calledFrom: [] }]);
+    route('items', 'get', '/:id');
+    expect(contractCheck(dir)).toEqual([]);
+  });
+});
+
+describe('fiscalCheck', () => {
+  it('src sin marcadores fiscales → compliance-missing', () => {
+    write('src/App.jsx', 'export default () => <div>hola</div>;');
+    const findings = fiscalCheck(dir);
+    expect(findings).toHaveLength(1);
+    expect(findings[0].kind).toBe('compliance-missing');
+  });
+
+  it('footer custom con CUIT → cubierto', () => {
+    write('src/components/Footer.jsx', 'export const F = () => <p>CUIT: 30-12345678-9</p>;');
+    expect(fiscalCheck(dir)).toEqual([]);
+  });
+
+  it('montaje del overlay (FiscalFooter / LEGAL_INFO) → cubierto', () => {
+    write('src/components/Footer.jsx', "import { FiscalFooter } from './LegalPages.jsx';");
+    write('src/components/LegalPages.jsx', 'export const FiscalFooter = () => null;');
+    write('src/legal.config.js', "export const LEGAL_INFO = { cuit: '' };");
+    expect(fiscalCheck(dir)).toEqual([]);
+  });
+
+  it('overlay copiado pero NUNCA montado → sigue faltando', () => {
+    // los archivos propios del overlay no cuentan como evidencia
+    write('src/components/LegalPages.jsx', 'export const FiscalFooter = () => null;');
+    write('src/legal.config.js', "export const LEGAL_INFO = { cuit: '' };");
+    write('src/App.jsx', 'export default () => <div>hola</div>;');
+    const findings = fiscalCheck(dir);
+    expect(findings).toHaveLength(1);
+    expect(findings[0].kind).toBe('compliance-missing');
+  });
+
+  it("'circuit' no es marcador de cuit", () => {
+    write('src/App.jsx', 'const circuit = []; export default circuit;');
+    expect(fiscalCheck(dir)).toHaveLength(1);
+  });
+
+  it('sin src/ → sin findings', () => {
+    expect(fiscalCheck(dir)).toEqual([]);
   });
 });
