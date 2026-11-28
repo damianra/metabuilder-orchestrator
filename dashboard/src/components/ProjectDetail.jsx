@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CircleCheckBig, CloudUpload, Container, Copy, ExternalLink, FileText, FlaskConical, GitBranch, Globe, LoaderCircle, Play, Plus, RotateCcw, Smartphone, Square, Trash2 } from 'lucide-react';
 import StatusBadge from './StatusBadge.jsx';
+import ContractSection from './ContractSection.jsx';
 import MobilePreview from './MobilePreview.jsx';
 import { api } from '../api.js';
 import { timeAgo } from '../util.js';
@@ -669,6 +670,8 @@ export default function ProjectDetail({ slug, onChanged }) {
             )}
         </section>
       )}
+
+      <ContractSection contract={project.contract} slug={slug} />
 
       {(devTargets.length > 0 || devRun) && (
         <section className="rounded-lg bg-slate-900 p-6 ring-1 ring-accent-500/40 glow-card">

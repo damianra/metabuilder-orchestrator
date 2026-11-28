@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { api } from '../api.js';
+import ContractSection from './ContractSection.jsx';
 
 const spin = <LoaderCircle size={13} className="animate-spin" />;
 
@@ -225,6 +226,8 @@ export default function LibraryDetail({ slug }) {
           <p className="mt-2 text-xs text-slate-500">sin prompt disponible para esta entrada</p>
         )}
       </div>
+
+      <ContractSection contract={meta.contract} slug={slug} />
     </section>
   );
 }
