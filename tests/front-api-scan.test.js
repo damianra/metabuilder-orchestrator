@@ -94,6 +94,30 @@ fetch('/api/leads', { method: 'POST', body: JSON.stringify(formData) });`,
     expect(e.consumes.map((c) => c.name)).toEqual(['alpha', 'beta']);
   });
 
+  it('sin ruido del call-site: api.<método> y JSON.stringify no son consumes', () => {
+    const dir = app({
+      'src/lib/api.js': `api.get('/api/orders');
+api.post('/api/orders', { items });
+api.delete('/api/orders');`,
+    });
+    const all = frontApiScan(dir);
+    expect(all.every((e) => e.consumes.every((c) => !['post', 'put', 'patch', 'delete', 'stringify'].includes(c.name)))).toBe(true);
+  });
+
+  it('type-hints por coerción: String()/Number()/Array.isArray()', () => {
+    const dir = app({
+      'src/a.jsx': `fetch('/api/x').then(r => r.json()).then(d => {
+  String(d.slug);
+  Number(d.precio);
+  Array.isArray(d.items);
+});`,
+    });
+    const c = Object.fromEntries(frontApiScan(dir)[0].consumes.map((x) => [x.name, x.type]));
+    expect(c.slug).toBe('string');
+    expect(c.precio).toBe('number');
+    expect(c.items).toBe('array');
+  });
+
   it('src/lib/api.js encabeza la lista', () => {
     const dir = app({
       'src/zzz.jsx': `fetch('/api/zzz');`,

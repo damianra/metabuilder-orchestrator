@@ -125,6 +125,11 @@ const FIELD_NOISE = new Set([
   'preventDefault', 'stopPropagation', 'target', 'value', 'checked',
   'name', 'id', 'key', 'type', 'href', 'src', 'alt', 'className',
   'style', 'children', 'props', 'state', 'setState', 'current',
+  // Métodos HTTP del cliente y serialización — la ventana post-call
+  // también ve `api.post(` hermanos y `JSON.stringify(` del call-site.
+  'post', 'put', 'patch', 'delete', 'request', 'stringify', 'parse',
+  'headers', 'body', 'method', 'url', 'options', 'params', 'query',
+  'isArray', 'from', 'assign',
 ]);
 // Métodos que tipan el campo sobre el que se llaman — solo los
 // inequívocos (slice/includes/at... son ambiguos array|string).
@@ -141,10 +146,15 @@ const typeOfField = (window, name) => {
     if (ARRAY_HIT.test(t)) return 'array';
     if (NUMBER_HIT.test(t)) return 'number';
     if (STRING_HIT.test(t)) return 'string';
-    return 'unknown';
+  } else if (new RegExp(`\\b${name}[?.]*\\[`).test(window)) {
+    // Acceso por índice: items[0] / items?.[0] → array.
+    return 'array';
   }
-  // Acceso por índice: items[0] / items?.[0] → array.
-  if (new RegExp(`\\b${name}[?.]*\\[`).test(window)) return 'array';
+  // Coerciones sobre el campo: String(x.f), Number(x.f), Array.isArray(x.f).
+  const coerced = `\\s*\\(\\s*(?:\\w+\\.)?${name}\\b`;
+  if (new RegExp(`\\bString${coerced}`).test(window)) return 'string';
+  if (new RegExp(`\\bNumber${coerced}`).test(window)) return 'number';
+  if (new RegExp(`\\bArray\\.isArray${coerced}`).test(window)) return 'array';
   return 'unknown';
 };
 
@@ -228,7 +238,7 @@ export function frontApiScan(dir) {
       push(out, seen, method, normalizePath(m[1]), rel, {
         query: queryKeys(m[1]),
         sends: sendsAfter(tail),
-        consumes: consumesAfter(src, m.index),
+        consumes: consumesAfter(src, m.index + m[0].length),
       });
     }
     // api.<method>('/api/...'[, {body}]) — cliente lib/api.js
@@ -239,7 +249,7 @@ export function frontApiScan(dir) {
       push(out, seen, m[1].toUpperCase(), normalizePath(m[2]), rel, {
         query: queryKeys(m[2]),
         sends: sendsAfter(tail, { apiCall: true }),
-        consumes: consumesAfter(src, m.index),
+        consumes: consumesAfter(src, m.index + m[0].length),
       });
     }
   }
