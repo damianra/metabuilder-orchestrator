@@ -4,10 +4,28 @@ import { config } from '../config.js';
 import { runAgentPrompt } from '../tools/acp.js';
 import { apiSurfaceFor, apiSurfaceKindOf } from '../tools/api-surface.js';
 import { uiActionScan, actionScanBlock } from '../tools/ui-action-scan.js';
-import { contractCheck } from '../tools/contract-check.js';
+import { contractCheck, fiscalCheck } from '../tools/contract-check.js';
+import { complianceFor } from '../compliance/index.js';
 import { stacksFor } from '../stacks/index.js';
 import { captureScreenshot } from '../tools/screenshot.js';
-import { activity, log, loadPrompt, runLogPath, textFeed } from './common.js';
+import { activity, log, loadPrompt, readPlan, runLogPath, textFeed } from './common.js';
+
+// Marcadores fiscales (v16 #11): solo si el perfil 'fiscal' aplica —
+// resuelto como en preflight (flag > plan.compliance > inferencia).
+// Warn-only: un fallo de resolución no corta el review.
+function fiscalFindings(state) {
+  try {
+    const ids = complianceFor({
+      idea: state.idea,
+      scope: state.scope,
+      flag: state.compliance,
+      plan: readPlan(state.projectDir),
+    });
+    return ids.includes('fiscal') ? fiscalCheck(state.projectDir) : [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Sub-agente QA: una sesión Devin revisa la app terminada contra
@@ -66,6 +84,7 @@ export async function reviewerNode(state) {
             })
           : []),
         ...uiActionScan(state.projectDir, { apiSurface: backend ? surfaceEntries : null }),
+        ...fiscalFindings(state),
       ])
     : '';
 
