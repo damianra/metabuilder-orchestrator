@@ -234,7 +234,11 @@ prendió; Playwright se resuelve del `node_modules` del workspace, que
 trae `@playwright/test` para e2e — el orquestador no necesita la dep)
 — + `prompt.md` con un spec de sistema de diseño **generado por el
 agente** al archivar (paleta con roles, tipografía, componentes,
-animaciones; si el engine falla queda `spec.md` de fallback). En la
+animaciones; si el engine falla queda `spec.md` de fallback). Además,
+al archivar un diseño **web** con llamadas `/api/*` se emite
+`data-contract.{json,md}` en la entrada (`src/tools/data-contract.js`
+— spec inferida por `frontApiScan`: endpoints con query/sends/
+consumes; solo si hay endpoints > 0). En la
 pantalla de "nuevo diseño" ya no se listan — la biblioteca vive solo
 en el tab **Archivados** (`#/archivados`, junto a Proyectos —
 `LibraryTab`), con tema propio `theme-parrot`/`motif-parrot` (Parrot

@@ -13,6 +13,7 @@ import { apiSurfaceFor, apiSurfaceKindOf } from '../tools/api-surface.js';
 import { detectBackendStackId, detectOutDir, writeDockerFiles } from '../tools/docker.js';
 import { writeAgentsMd } from '../agents/preflight.js';
 import { writeReadme } from '../agents/finalizer.js';
+import { writeDataContract } from '../tools/data-contract.js';
 import { initGitRepo } from '../agents/common.js';
 import { resolveArchSafe } from '../arch/index.js';
 import { getStack } from '../stacks/index.js';
@@ -328,6 +329,13 @@ async function saveDesignAttach(slug) {
     return { ok: false, error: `npm install en ${slug} falló: ${aInstall?.stderr?.slice(-200) ?? ''}` };
   }
   attachPlanUpdate(dest, readState().frontendStackId ?? 'vite-react', readState().created ?? null);
+  // Contrato front→API del front recién attachado (v16): spec que el
+  // backend existente debe cumplir — queda commiteada con la app.
+  try {
+    writeDataContract(dest, { stack: readState().frontendStackId ?? 'vite-react' });
+  } catch (e) {
+    console.warn(`data-contract falló en attach(${slug}):`, e?.message);
+  }
   const plan = JSON.parse(readFileSync(planPath, 'utf8'));
   writeAgentsMd(dest, {
     withBackend: true,
@@ -448,6 +456,13 @@ export async function saveDesign(slug) {
     join(dest, 'status.json'),
     JSON.stringify({ status: 'done', finishedAt: new Date().toISOString() }, null, 2),
   );
+  // Contrato front→API (v16): los endpoints que el front guardado ya
+  // llama — spec commiteada con la app para el backend futuro.
+  try {
+    writeDataContract(dest, { stack: state.frontendStackId ?? 'vite-react' });
+  } catch (e) {
+    console.warn(`data-contract falló en saveDesign(${slug}):`, e?.message);
+  }
   // README determinístico (mismo template del finalizer) — las apps
   // workspace salen con los mismos artefactos que las del pipeline.
   try {

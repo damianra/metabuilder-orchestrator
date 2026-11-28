@@ -23,6 +23,7 @@ import {
 } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { config } from '../config.js';
+import { writeDataContract } from '../tools/data-contract.js';
 
 export const LIBRARY_DIR = join(config.rootDir, 'design-library');
 export const LIB_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,60}$/;
@@ -291,6 +292,20 @@ export async function archiveWorkspace({
     join(dir, 'spec.md'),
     makeSpec({ workDir, kind, state, name: meta.name, description }),
   );
+  // Contrato front→API del diseño archivado (v16): los endpoints que
+  // el workspace ya llama, como spec persistida — base para generar
+  // el backend después (--extend la re-deriva en vivo igual).
+  let contract = 0;
+  if (kind === 'web') {
+    try {
+      contract =
+        writeDataContract(join(dir, 'workspace'), {
+          stack: state.frontendStackId ?? 'vite-react',
+        })?.endpoints.length ?? 0;
+    } catch (e) {
+      console.warn(`data-contract falló en archive(${finalSlug}):`, e?.message);
+    }
+  }
   let shot = { ok: false };
   if (previewUrl) {
     shot = await captureScreenshot(previewUrl, join(dir, 'screenshot.png'), {
@@ -298,7 +313,7 @@ export async function archiveWorkspace({
       workDir,
     });
   }
-  return { ok: true, slug: finalSlug, dir, screenshot: shot.ok ? 'captured' : (shot.skipped ?? 'no-preview') };
+  return { ok: true, slug: finalSlug, dir, contract, screenshot: shot.ok ? 'captured' : (shot.skipped ?? 'no-preview') };
 }
 
 // Restaura una entrada a su workspace de sesión (same-kind). El
