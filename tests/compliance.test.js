@@ -23,9 +23,9 @@ const step = (type, description = 'x') => ({
 });
 
 describe('compliance registry', () => {
-  it('expone los 7 perfiles con requirements', () => {
+  it('expone los 8 perfiles con requirements', () => {
     expect(listCompliance().sort()).toEqual(
-      ['auth', 'cookies', 'menores', 'notfound', 'pagos', 'privacidad', 'terminos'].sort(),
+      ['auth', 'cookies', 'fiscal', 'menores', 'notfound', 'pagos', 'privacidad', 'terminos'].sort(),
     );
     for (const id of listCompliance()) {
       expect(getCompliance(id).requirements.length).toBeGreaterThan(0);
@@ -50,6 +50,14 @@ describe('compliance registry', () => {
     expect(tienda).toContain('terminos');
     expect(tienda).toContain('pagos');
     expect(tienda).toContain('privacidad');
+    expect(tienda).toContain('fiscal');
+    expect(resolveCompliance({ idea: 'facturación de pedidos', scope: 'fullstack' })).toContain(
+      'fiscal',
+    );
+    // falsos positivos del infer: "ventanas" no es venta, "impedido" no es pedido
+    expect(resolveCompliance({ idea: 'app de ventanas de aluminio', scope: 'fullstack' })).not.toContain('fiscal');
+    // scope backend: fiscal necesita frontend (el footer fiscal es UI)
+    expect(resolveCompliance({ idea: 'api de facturación', scope: 'backend' })).not.toContain('fiscal');
     expect(resolveCompliance({ idea: 'app con google analytics', scope: 'frontend' })).toContain(
       'cookies',
     );
