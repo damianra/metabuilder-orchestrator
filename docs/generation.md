@@ -413,4 +413,4 @@ Solo fuentes con licencia de uso comercial + redistribución (Unsplash/Pexels/Pi
 fuente libre aplica → `public/images/placeholder.svg` (asset propio del
 skeleton, dashed "Seleccionar imagen" — el usuario lo reemplaza).
 
-`frontApiScan` además captura los campos que el front consume por endpoint (`fields`) — el extend contract muestra `GET /api/x → consume: a, b` para que el backend extienda con el DTO exacto.
+`frontApiScan` además captura por endpoint los campos que el front consume (`consumes[{name,type}]` — hint por uso: `.map(`→array, `.toFixed`→number), keys del body literal (`sends` — una variable → `[]`), keys del query string (`query`) y archivos que llaman (`calledFrom`). El extend contract muestra `GET /api/x → consume: a, b` para que el backend extienda con el DTO exacto. `buildContract(dir,{stack})` envuelve el scan en el documento versionado `data-contract.json` (`{version, generatedAt, _note, frontend, endpoints[]}` — best-effort declarado, no schema formal).
