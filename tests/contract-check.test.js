@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { contractCheck, fiscalCheck } from '../src/tools/contract-check.js';
+import { writeDataContract } from '../src/tools/data-contract.js';
 
 let dir;
 beforeEach(() => {
@@ -87,6 +88,21 @@ describe('contractCheck', () => {
     contract([{ method: 'GET', path: '/api/items/42', calledFrom: [] }]);
     route('items', 'get', '/:id');
     expect(contractCheck(dir)).toEqual([]);
+  });
+
+  it('roundtrip: writeDataContract emite y contractCheck la valida', () => {
+    write(
+      'src/lib/api.js',
+      "export const list = () => fetch('/api/items');\nexport const one = (id) => fetch(`/api/items/${id}`);\nexport const add = (p) => api.post('/api/items', { name: p });",
+    );
+    write('server/routes/items.js', "router.get('/', h);\nrouter.get('/:id', h);\nrouter.post('/', h);");
+    const c = writeDataContract(dir);
+    expect(c.endpoints).toHaveLength(3);
+    // el archivo emitido es la spec que el check diff-ea — limpio acá…
+    expect(contractCheck(dir)).toEqual([]);
+    // …y flaggea si el backend pierde un endpoint
+    write('server/routes/items.js', "router.get('/', h);");
+    expect(contractCheck(dir)).toHaveLength(2);
   });
 });
 
