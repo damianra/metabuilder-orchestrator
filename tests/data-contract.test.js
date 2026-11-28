@@ -61,4 +61,21 @@ describe('writeDataContract', () => {
     expect(existsSync(join(dir, CONTRACT_JSON))).toBe(false);
     expect(existsSync(join(dir, CONTRACT_MD))).toBe(false);
   });
+
+  it('scanDir separado: escanea subdir, escribe en raíz', () => {
+    const dir = app({ 'workspace/src/a.jsx': `fetch('/api/x');` });
+    const c = writeDataContract(dir, { scanDir: join(dir, 'workspace') });
+    expect(c.endpoints).toHaveLength(1);
+    expect(existsSync(join(dir, CONTRACT_JSON))).toBe(true);
+    expect(existsSync(join(dir, 'workspace', CONTRACT_JSON))).toBe(false);
+  });
+
+  it('re-derivación con 0 endpoints limpia el artefacto stale', () => {
+    const dir = app({ 'src/a.jsx': `fetch('/api/x');` });
+    writeDataContract(dir);
+    writeFileSync(join(dir, 'src/a.jsx'), 'const x = 1;');
+    expect(writeDataContract(dir)).toBeNull();
+    expect(existsSync(join(dir, CONTRACT_JSON))).toBe(false);
+    expect(existsSync(join(dir, CONTRACT_MD))).toBe(false);
+  });
 });

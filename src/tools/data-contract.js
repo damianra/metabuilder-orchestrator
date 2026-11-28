@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildContract } from './front-api-scan.js';
 
@@ -46,15 +46,24 @@ export function contractMarkdown(contract) {
 }
 
 /**
- * Deriva y escribe `data-contract.{json,md}` en `dir` (raíz del front
- * — design-library workspace o generated-apps/<slug>/). Devuelve el
- * contrato o `null` si no hay endpoints (no se emite un contrato
- * vacío — un front sin /api/* no declara backend).
+ * Deriva y escribe `data-contract.{json,md}` en `dir` (raíz de la app
+ * o de la entrada de biblioteca). `scanDir` permite escanear un
+ * subdirectorio (el workspace archivado) escribiendo el artefacto en
+ * la raíz — así el archivo no viaja en `restoreWorkspace` ni queda
+ * commiteado stale si el front pierde sus `/api/*`: con 0 endpoints
+ * se limpia en vez de dejar una spec vieja.
+ * Devuelve el contrato o `null` si no hay endpoints.
  */
-export function writeDataContract(dir, { stack = 'vite-react' } = {}) {
-  const contract = buildContract(dir, { stack });
-  if (!contract.endpoints.length) return null;
-  writeFileSync(join(dir, CONTRACT_JSON), JSON.stringify(contract, null, 2) + '\n');
-  writeFileSync(join(dir, CONTRACT_MD), contractMarkdown(contract));
+export function writeDataContract(dir, { stack = 'vite-react', scanDir = null } = {}) {
+  const contract = buildContract(scanDir ?? dir, { stack });
+  const jsonPath = join(dir, CONTRACT_JSON);
+  const mdPath = join(dir, CONTRACT_MD);
+  if (!contract.endpoints.length) {
+    rmSync(jsonPath, { force: true });
+    rmSync(mdPath, { force: true });
+    return null;
+  }
+  writeFileSync(jsonPath, JSON.stringify(contract, null, 2) + '\n');
+  writeFileSync(mdPath, contractMarkdown(contract));
   return contract;
 }

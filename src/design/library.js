@@ -299,8 +299,9 @@ export async function archiveWorkspace({
   if (kind === 'web') {
     try {
       contract =
-        writeDataContract(join(dir, 'workspace'), {
+        writeDataContract(dir, {
           stack: state.frontendStackId ?? 'vite-react',
+          scanDir: join(dir, 'workspace'),
         })?.endpoints.length ?? 0;
     } catch (e) {
       console.warn(`data-contract falló en archive(${finalSlug}):`, e?.message);
