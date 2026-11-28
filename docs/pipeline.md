@@ -107,13 +107,16 @@ existente (p.ej. un diseño guardado desde la pestaña Diseñar app):
    copia `server/`, appenda `.gitignore` — nunca pisa). AGENTS.md y
    Dockerfile se re-escriben por detección (`server/` → sección
    backend + `Dockerfile.fullstack`), como en cualquier resume.
-3. **planner** (rama `state.extend`): si `frontApiScan` devolvió
+3. **planner** (rama `state.extend`): re-escanea el front en vivo
+   (verdad fresca: pudo mutar desde el save) y re-deriva
+   `data-contract.{json,md}` en el repo de la app — el paso backend
+   del plan fijo la cita como spec. Si `frontApiScan` devolvió
    endpoints, **plan fijo de 3 pasos** (backend→integración→tests)
    sin sesión del agente; si no, sesión de agente con
    `prompts/extend-backend.md` — recibe `{{frontContract}}`: los
    `/api/*` que el front YA llama (extraídos por `src/tools/front-api-scan.js`
    — fetch/api.* en `src/`; la API se implementa contra esa spec, no
-   inferida). Además lee `src/` para conocer los datos
+   inferida) con `query`/`body`/`consume` por endpoint. Además lee `src/` para conocer los datos
    mock de la UI y appendea pasos `backend` (schema/seed/routes sobre
    el api-skeleton) + paso `frontend` de **integración** (reemplazar
    mocks por `fetch` a `/api/*`) + `test` + `e2e`. Del archivo que
