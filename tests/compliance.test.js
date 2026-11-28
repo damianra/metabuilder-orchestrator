@@ -158,19 +158,17 @@ describe('compliance registry', () => {
     expect(getCompliance('menores').requirements[0].type).toBe('frontend');
   });
 
-  it('overlays: cookies y menores exponen dirs copiables', () => {
-    const dirs = complianceOverlayDirs(['cookies', 'menores', 'privacidad']);
-    expect(dirs).toEqual(['overlays/cookies', 'overlays/menores']);
+  it('overlays: cookies, menores y fiscal exponen dirs copiables', () => {
+    const dirs = complianceOverlayDirs(['cookies', 'menores', 'fiscal', 'privacidad']);
+    expect(dirs).toEqual(['overlays/cookies', 'overlays/menores', 'overlays/fiscal']);
     // los archivos del overlay existen en el repo
-    expect(
-      existsSync(
-        join(import.meta.dirname, '../src/compliance/overlays/cookies/src/components/CookieBanner.jsx'),
-      ),
-    ).toBe(true);
-    expect(
-      existsSync(
-        join(import.meta.dirname, '../src/compliance/overlays/menores/src/components/AgeGate.jsx'),
-      ),
-    ).toBe(true);
+    for (const f of [
+      'overlays/cookies/src/components/CookieBanner.jsx',
+      'overlays/menores/src/components/AgeGate.jsx',
+      'overlays/fiscal/src/legal.config.js',
+      'overlays/fiscal/src/components/LegalPages.jsx',
+    ]) {
+      expect(existsSync(join(import.meta.dirname, `../src/compliance/${f}`)), f).toBe(true);
+    }
   });
 });
