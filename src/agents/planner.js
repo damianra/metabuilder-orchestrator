@@ -9,6 +9,7 @@ import { getStack, resolveStacks, stackIds, stackRuleBullets } from '../stacks/i
 import { runAgentPrompt } from '../tools/acp.js';
 import { normalizeExtendedPlan } from '../tools/extend-plan.js';
 import { frontApiScan } from '../tools/front-api-scan.js';
+import { writeDataContract } from '../tools/data-contract.js';
 import { getVertical } from '../verticals/index.js';
 import { activity, log, loadPrompt, readPlan, runLogPath, textFeed, writePlan } from './common.js';
 
@@ -37,8 +38,31 @@ export async function plannerNode(state) {
       const extArch = resolveArchSafe(existing.arch, state.arch);
       // Contrato front→API (extend acelerado): los endpoints que el
       // front YA llama — el agente no infiere, implementa la spec.
-      const contract = frontApiScan(state.projectDir)
-        .map((e) => `${e.method} ${e.path} (${e.calledFrom.join(', ')})${e.consumes.length ? ` → consume: ${e.consumes.map((c) => c.name).join(', ')}` : ''}`)
+      // Re-scan en vivo (verdad fresca: el front pudo mutar desde el
+      // save) + re-derivar data-contract.{json,md} — spec commiteada
+      // en el repo de la app que el paso backend cita.
+      const scan = frontApiScan(state.projectDir);
+      try {
+        const frontStack =
+          typeof existing.stacks?.frontend === 'string'
+            ? existing.stacks.frontend
+            : (existing.stacks?.frontend?.id ?? 'vite-react');
+        writeDataContract(state.projectDir, { stack: frontStack });
+      } catch (e) {
+        console.warn(`data-contract falló en extend: ${e?.message}`);
+      }
+      const contract = scan
+        .map((e) => {
+          const parts = [`${e.method} ${e.path} (${e.calledFrom.join(', ')})`];
+          if (e.query.length) parts.push(`query: ${e.query.join(', ')}`);
+          if (e.sends.length) parts.push(`body: ${e.sends.join(', ')}`);
+          if (e.consumes.length) {
+            parts.push(
+              `consume: ${e.consumes.map((c) => c.name + (c.type && c.type !== 'unknown' ? `:${c.type}` : '')).join(', ')}`,
+            );
+          }
+          return parts.join(' — ');
+        })
         .join('\n');
       // Fast-path: contrato front→API claro → plan fijo sin sesión del
       // planner (el scanner ya dice qué endpoints implementar). Los
@@ -53,7 +77,7 @@ export async function plannerNode(state) {
         existing.steps = [
           ...(existing.steps ?? []),
           { id: nextId, type: 'backend',
-            description: `Backend ${backendLabel}: implementar en el skeleton backend ya copiado (server/ para express, app/ para fastapi) los endpoints que el front ya llama — ${eps.join(' · ')}. Schema/seed del dominio; el sample items se reemplaza por el recurso real.` +
+            description: `Backend ${backendLabel}: implementar en el skeleton backend ya copiado (server/ para express, app/ para fastapi) los endpoints que el front ya llama (spec completa: data-contract.json) — ${eps.join(' · ')}. Schema/seed del dominio; el sample items se reemplaza por el recurso real.` +
               (backendId === 'fastapi'
                 ? ' Migraciones Alembic: tras definir app/models.py generar la baseline con `.venv/bin/alembic revision --autogenerate` contra una DB limpia y verificar `.venv/bin/alembic upgrade head`.'
                 : ''),

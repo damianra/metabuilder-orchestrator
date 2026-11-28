@@ -8,8 +8,13 @@ Tu única tarea es **editar `plan.json` appendando pasos nuevos** que conviertan
 
 ## Contrato front→API (endpoints que el front YA llama)
 
-Estos endpoints los detecta el scanner en `src/` — la API tiene que
-servir EXACTAMENTE estos paths/métodos (el front ya los consume):
+Estos endpoints los detecta el scanner en `src/` — la API sirve
+EXACTAMENTE estos paths/métodos (el front ya los consume; no inventes
+endpoints fuera del contrato). La spec completa vive en
+`data-contract.json` del repo (leéla si necesitás detalle). Formato de
+cada línea: `METHOD path (archivos) — query: params que envía — body:
+campos del body (best-effort, el body real es el del dominio) —
+consume: campos que DEBEN aparecer en la respuesta con esos nombres`:
 
 ```
 {{frontContract}}
