@@ -18,7 +18,12 @@ lleva scope — inventario de archivos fuente + api-surface + captura
 REcaptura en cada pasada porque el fix-loop rebuildea `dist/`) +
 los findings del `uiActionScan` (botones sin handler, handlers vacíos,
 datos mock, llamadas a endpoints inexistentes — warn-only, el agente
-verifica cada sospechoso antes de reportarlo).
+verifica cada sospechoso antes de reportarlo) y los
+`contract-missing` de `contractCheck` (v16: diff de
+`data-contract.json` — o re-scan en vivo si no existe — contra
+`apiSurfaceFor`, normalizando segmentos dinámicos `:param`/`{id}`/`<id>`
+a `{param}` para no falso-positivar parametrizados; solo corre con
+backend).
 Responde `RESULT: APPROVED`
 (→ finalize) o `RESULT: ISSUES` (→ fixer corrige, consume finalRetries,
 vuelve a finalVerify). El repo remoto se crea recién en finalize: evita
