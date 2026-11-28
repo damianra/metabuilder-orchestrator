@@ -404,7 +404,7 @@ Frontend: React+Vite+Tailwind (`vite-react`, default) o Next.js+React+
 Tailwind (`nextjs`, static export). Backend: Express (sqlite/postgres/
 mysql/mongo), NestJS+TypeORM o FastAPI+SQLAlchemy (Python). Testing:
 Vitest/pytest / Playwright (e2e solo si hay frontend). Ver
-`src/templates/AGENTS.md` para las 5 reglas de UI que el código
+`src/templates/AGENTS.md` para las reglas de UI que el código
 generado debe cumplir y que Playwright verifica.
 
 ### Imágenes en apps generadas (v13)
