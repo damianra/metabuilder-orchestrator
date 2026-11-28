@@ -16,6 +16,17 @@ import { api } from '../api.js';
 
 // Wizard PyME (v16 #13): alta guiada para usuarios de negocio —
 // 5 pasos sobre los endpoints existentes (options/enqueueRun/jobs).
+
+// Misma lógica que src/tools/slug.js — POST /api/runs exige `name` ya
+// slugificado (SLUG_RE) pero el nombre de negocio es texto libre.
+const slugify = (text) =>
+  text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 50) || 'app';
 // Cada preset mapea un tipo de comercio a vertical + scope +
 // compliance + idea base; el usuario solo completa sus datos.
 
@@ -86,29 +97,31 @@ export default function PymeWizard({ onEnqueued }) {
     api.options().then(setOptions).catch(() => setOptions({ compliance: [] }));
   }, []);
 
-  // Poll del job para resolver el slug del proyecto (la app aparece
-  // cuando el worker la crea) — hasta ~40s, después queda el link a
-  // Proyectos como fallback.
+  // Poll del job hasta status terminal — el slug se deriva de los args
+  // (existe antes de que el dir se cree) pero 'ver el proyecto' y
+  // 'agregar backend' se gatean a status 'done'. Tope ~15 min (un run
+  // tarda varios minutos); después queda el link a Proyectos.
   useEffect(() => {
-    if (!job?.id || job.projectSlug) return;
+    if (!job?.id || ['done', 'failed', 'cancelled'].includes(job.status)) return;
     const t = setInterval(async () => {
       try {
         const { jobs } = await api.jobs();
         const mine = (jobs ?? []).find((j) => j.id === job.id);
-        if (mine?.projectSlug) {
-          // El slug se deriva de los args — existe antes de que el dir
-          // se cree; guardar el status para gatear add-backend a 'done'.
-          setJob((j) => ({ ...j, projectSlug: mine.projectSlug, status: mine.status }));
-          if (mine.status === 'done' || mine.status === 'failed') clearInterval(t);
+        if (mine) {
+          setJob((j) =>
+            mine.projectSlug === j.projectSlug && mine.status === j.status
+              ? j
+              : { ...j, projectSlug: mine.projectSlug ?? j.projectSlug, status: mine.status },
+          );
         }
       } catch { /* poll best-effort */ }
     }, 3000);
-    const stop = setTimeout(() => clearInterval(t), 40_000);
+    const stop = setTimeout(() => clearInterval(t), 15 * 60_000);
     return () => {
       clearInterval(t);
       clearTimeout(stop);
     };
-  }, [job?.id, job?.projectSlug]);
+  }, [job?.id, job?.status]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const pick = (p) => {
@@ -127,7 +140,7 @@ export default function PymeWizard({ onEnqueued }) {
       const body = {
         idea: preset.idea(form.name.trim()),
         scope: form.scope || preset.scope,
-        name: form.name.trim(),
+        name: slugify(form.name.trim()),
       };
       if (preset.appType !== 'custom' || form.scope !== 'frontend') body.appType = preset.appType;
       if (form.phone.trim()) body.phone = form.phone.trim();
@@ -149,7 +162,7 @@ export default function PymeWizard({ onEnqueued }) {
     setError(null);
     try {
       const r = await api.action(job.projectSlug, { action: 'add-backend' });
-      if (!r?.ok) setError(r?.error ?? 'no se pudo encolar add-backend');
+      if (!r?.job) setError('no se pudo encolar add-backend');
     } catch (e) {
       setError(e.message);
     } finally {
@@ -315,7 +328,14 @@ export default function PymeWizard({ onEnqueued }) {
         {step === 4 && (
           <div className="space-y-3">
             <p className="flex items-center gap-2 text-sm text-emerald-300">
-              <CircleCheckBig size={16} /> Job #{job?.id} encolado — tu app se está generando.
+              <CircleCheckBig size={16} /> Job #{job?.id} encolado
+              {job?.status && !['done', 'failed', 'cancelled'].includes(job.status)
+                ? ' — tu app se está generando…'
+                : job?.status === 'done'
+                  ? ' — ¡lista!'
+                  : job?.status
+                    ? ` — ${job.status}`
+                    : ' — tu app se está generando…'}
             </p>
             <div className="flex flex-wrap gap-2">
               {job?.projectSlug && job?.status === 'done' ? (
@@ -341,9 +361,9 @@ export default function PymeWizard({ onEnqueued }) {
                 </button>
               )}
             </div>
-            {form.scope === 'frontend' && !job?.projectSlug && (
+            {form.scope === 'frontend' && job?.status !== 'done' && (
               <p className="text-xs text-slate-500">
-                Cuando aparezca el proyecto en Proyectos vas a poder agregarle el backend desde su detalle.
+                Cuando termine la generación vas a poder agregarle el backend desde aquí o desde su detalle en Proyectos.
               </p>
             )}
             {error && <p className="rounded bg-red-500/10 px-3 py-2 text-xs text-red-300 ring-1 ring-red-500/40">{error}</p>}
