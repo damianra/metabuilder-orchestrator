@@ -273,7 +273,15 @@ response properties desde `consumes` con type-hints; `info.description`
 declara spec inferida). La sección no se renderiza si no hay
 endpoints.
 
-La vista principal son cinco tabs — **"Proyectos"** (`#/proyectos`,
+La vista principal son seis tabs — **"PyME"** (`#/pyme`,
+`PymeWizard.jsx`: wizard guiado de 5 pasos para usuarios de negocio —
+tipo de comercio (preset → vertical+scope+compliance+idea base),
+datos (nombre/WhatsApp), opciones (scope/compliance/github),
+confirmación con resumen → `POST /api/runs`, y estado final con
+link al proyecto (poll de `/api/jobs` hasta ~15 min; `add-backend`
+solo cuando el job termina en `done` — el slug se deriva de los
+args antes de que el dir exista) — sin iframe del Design Studio),
+**"Proyectos"** (`#/proyectos`,
 separado a la derecha del nav: es el inventario — `QueuePanel` +
 `ProjectList`, antes vivían dentro del tab Backend), "Backend"
 (`BackendTab.jsx`: chat
