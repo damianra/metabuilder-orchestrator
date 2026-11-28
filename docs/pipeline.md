@@ -139,6 +139,13 @@ hoy `npm run build` + `npx vitest run` + `npm run test:e2e` (solo si
 hay frontend; backend solo vitest). Falla → loop `fix`
 (finalRetries) → `fail`.
 
+Antes de la batería emite dos artefactos post-pasos (v16): el
+contract test estático por endpoint del backend (`contract-test`,
+corre dentro del `npm test` de la app) y `data-contract.{json,md}`
+re-derivado del código final vía `writeDataContract` cuando hay
+frontend — la spec vigente es siempre la del código post-build,
+nunca una copia vieja. Ambos quedan commiteados por `finalize`.
+
 `smoke` (v13) es verificación **runtime** del artifact final, entre
 `finalVerify` OK y `review`: levanta el `devCmd` del toolchain del stack
 (spawn detached, kill del process group al terminar — nunca huérfano),

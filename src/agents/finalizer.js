@@ -6,6 +6,7 @@ import { awaitInstall, isInstalling } from '../tools/install.js';
 import { finalCheckCommands, stacksFor } from '../stacks/index.js';
 import { apiSurfaceKindOf } from '../tools/api-surface.js';
 import { writeContractTest } from '../tools/contract-test.js';
+import { writeDataContract } from '../tools/data-contract.js';
 import { getGitHubUser, createRepo, enablePages, getPages } from '../tools/github.js';
 import { captureScreenshot } from '../tools/screenshot.js';
 import { getEngine } from '../engines/index.js';
@@ -114,6 +115,19 @@ export async function finalVerifyNode(state) {
     });
   }
 
+  // data-contract.{json,md} re-derivado del código post-pasos (v16):
+  // el front pudo mutar durante el build — la spec vigente es la del
+  // código final, no una copia vieja. Warn-only: un fallo del scanner
+  // no frena el verify.
+  let contract = null;
+  if (stacks.frontend) {
+    try {
+      contract = writeDataContract(state.projectDir, { stack: stacks.frontend.id });
+    } catch (e) {
+      console.warn(`data-contract falló en finalVerify: ${e?.message}`);
+    }
+  }
+
   for (const cmd of cmds) {
     const res = await run(cmd, { cwd: state.projectDir, timeoutMs: config.verifyTimeoutMs });
     if (!res.ok) {
@@ -128,6 +142,11 @@ export async function finalVerifyNode(state) {
 
   const history = [log('finalVerify', `OK: ${cmds.join(' && ')}`)];
   if (contractFile) history.push(log('finalVerify', `contract test emitido: ${contractFile}`));
+  if (contract) {
+    history.push(
+      log('finalVerify', `data-contract regenerado: ${contract.endpoints.length} endpoints`),
+    );
+  }
 
   // --verify-docker: build de la imagen como check extra. Sin daemon
   // se omite (es un flag opt-in, no debe fallar el run por ambiente).
