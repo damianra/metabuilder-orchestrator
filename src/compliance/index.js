@@ -10,9 +10,10 @@ import terminos from './terminos.js';
 import pagos from './pagos.js';
 import auth from './auth.js';
 import menores from './menores.js';
+import fiscal from './fiscal.js';
 
 const PROFILES = new Map(
-  [privacidad, notfound, cookies, terminos, pagos, auth, menores].map((p) => [p.id, p]),
+  [privacidad, notfound, cookies, terminos, pagos, auth, menores, fiscal].map((p) => [p.id, p]),
 );
 
 // Perfiles base: se aplican SIEMPRE que el scope tenga frontend — el
@@ -20,7 +21,7 @@ const PROFILES = new Map(
 // notfound: toda app necesita su 404).
 const BASE_FRONTEND = ['privacidad', 'notfound'];
 // Perfiles que solo aplican con frontend / con backend según scope.
-const NEEDS_FRONTEND = new Set(['privacidad', 'notfound', 'cookies', 'terminos', 'menores']);
+const NEEDS_FRONTEND = new Set(['privacidad', 'notfound', 'cookies', 'terminos', 'menores', 'fiscal']);
 const NEEDS_BACKEND = new Set(['auth']);
 
 export const getCompliance = (id) => PROFILES.get(id) ?? null;
