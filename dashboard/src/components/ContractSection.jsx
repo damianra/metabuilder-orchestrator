@@ -22,7 +22,7 @@ const fieldList = (fields) =>
 
 // OpenAPI YAML al vuelo — paths + params genéricos desde el contrato.
 // info.description declara que es spec inferida (nunca schema formal).
-const openapiYaml = (c) => {
+export const openapiYaml = (c) => {
   const q = (s) => JSON.stringify(String(s));
   const out = [
     'openapi: 3.0.3',
