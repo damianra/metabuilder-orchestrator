@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { runAgentPrompt } from '../tools/acp.js';
 import { apiSurfaceFor, apiSurfaceKindOf } from '../tools/api-surface.js';
 import { uiActionScan, actionScanBlock } from '../tools/ui-action-scan.js';
+import { contractCheck } from '../tools/contract-check.js';
 import { stacksFor } from '../stacks/index.js';
 import { captureScreenshot } from '../tools/screenshot.js';
 import { activity, log, loadPrompt, runLogPath, textFeed } from './common.js';
@@ -55,8 +56,17 @@ export async function reviewerNode(state) {
   const stacks = stacksFor(state);
   const actionScan = stacks.frontend
     ? // Solo apps con front tienen accionables UI; sin backend no hay
-      // surface — apiSurface: null salta el check de endpoints faltantes.
-      actionScanBlock(uiActionScan(state.projectDir, { apiSurface: backend ? surfaceEntries : null }))
+      // surface — apiSurface: null salta el check de endpoints faltantes
+      // y contractCheck no tiene con qué difear.
+      actionScanBlock([
+        ...(backend
+          ? contractCheck(state.projectDir, {
+              surface: surfaceEntries,
+              kind: apiSurfaceKindOf(backend.id),
+            })
+          : []),
+        ...uiActionScan(state.projectDir, { apiSurface: backend ? surfaceEntries : null }),
+      ])
     : '';
 
   // Re-review scoped: si ya hubo una ronda con issues, verificar SOLO
