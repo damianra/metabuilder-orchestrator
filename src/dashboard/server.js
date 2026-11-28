@@ -1005,6 +1005,9 @@ export function createDashboardApp({
       publish: readPublish(dir),
       devRun: readDevRun(dir),
       devTargets: devTargets(dir),
+      // data-contract.json regenerado en finalVerify (v16) — null si
+      // la app es backend-only, no llamaba /api/* o es anterior.
+      contract: readJson(join(dir, 'data-contract.json')),
       runtime: {
         ...(await containerStatus(dir, slug)),
         suggested: containerPorts(dir),
@@ -1315,6 +1318,9 @@ export function createDashboardApp({
       hasSpec: existsSync(join(dir, 'spec.md')),
       hasShot: existsSync(join(dir, 'screenshot.png')),
       hasPrompt: existsSync(join(dir, 'prompt.md')),
+      // data-contract.json emitido al archivar (v16) — null si el
+      // diseño no tenía llamadas /api/* o es anterior al artefacto.
+      contract: readJson(join(dir, 'data-contract.json')),
     });
   });
 

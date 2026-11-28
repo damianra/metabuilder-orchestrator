@@ -20,7 +20,9 @@ no es loopback, `main()` loguea un warning explícito al arrancar.
   (buildReport en vivo), repoUrl (ssh→https), docker-build.json,
   plan.stacks, `scripts` del package.json de la app, test-run.json,
   `devRun` (dev-run.json enriquecido con alive por pid + `stale`),
-  `publish` (publish.json: running/done/failed + repoUrl/pagesUrl) y
+  `publish` (publish.json: running/done/failed + repoUrl/pagesUrl),
+  `contract` (data-contract.json regenerado en finalVerify — null si
+  backend-only, sin llamadas `/api/*` o app anterior al artefacto) y
   `devTargets` (devCmd/devPort del toolchain de cada stack detectado
   → comando a correr: `npm run dev` →5173 Vite / :3000 Next,
   `npm run api` →4000; fallback legacy a scripts npm `dev`/`api`
@@ -257,8 +259,19 @@ restaurar/referencia navegan al tab por kind). Al
 `nextDesignName` asigna `Diseño NNN`, secuencia global web+mobile, ya
 no el primer mensaje del chat).
 Endpoints: `POST /api/design/archive`, `POST /api/mobile/archive`,
-`GET /api/design-library`, `GET .../:slug`, `POST .../restore`,
-`DELETE .../:slug`, `GET .../:slug/screenshot`, `GET .../:slug/prompt`.
+`GET /api/design-library`, `GET .../:slug` (incluye `contract` =
+data-contract.json emitido al archivar, null si no existe),
+`POST .../restore`, `DELETE .../:slug`, `GET .../:slug/screenshot`,
+`GET .../:slug/prompt`.
+
+**Contrato de datos** (v16): `ContractSection.jsx` renderiza
+`data-contract.json` en `LibraryDetail` y `ProjectDetail` — tabla
+method+path+query+sends/consumes con badges por método, "copiar JSON"
+y "exportar OpenAPI" (YAML generado al vuelo en el cliente:
+`{param}` path params, query params, requestBody desde `sends`,
+response properties desde `consumes` con type-hints; `info.description`
+declara spec inferida). La sección no se renderiza si no hay
+endpoints.
 
 La vista principal son cinco tabs — **"Proyectos"** (`#/proyectos`,
 separado a la derecha del nav: es el inventario — `QueuePanel` +
