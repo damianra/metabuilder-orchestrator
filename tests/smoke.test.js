@@ -24,7 +24,7 @@ const freePort = () =>
 // spawnFn fake: levanta un http server real en `port` con el handler
 // dado y devuelve un child-process simulado. `die` → el proc muere al
 // instante (boot failure).
-const fakeSpawn = (handler, { die = false, port } = {}) => () => {
+const fakeSpawn = (handler, { die = false, port, host = '127.0.0.1' } = {}) => () => {
   const child = new EventEmitter();
   child.stdout = new EventEmitter();
   child.stderr = new EventEmitter();
@@ -34,7 +34,7 @@ const fakeSpawn = (handler, { die = false, port } = {}) => () => {
     return child;
   }
   const server = createServer(handler);
-  server.listen(port, '127.0.0.1');
+  server.listen(port, host);
   servers.push(server);
   child.pid = 4242;
   child._server = server;
@@ -115,6 +115,27 @@ describe('smokeApp', () => {
     expect(names['GET /api/* → 404 JSON']).toBe('pass');
     expect(names['SPA GET /']).toBe('pass');
     expect(names['SPA fallback']).toBe('pass');
+  });
+
+  it('vite en ::1 puro (localhost→IPv6, Node ≥20) levanta — probe dual', async () => {
+    // freePort sobre ::1: el puerto que se libera en IPv6 es el que
+    // bindea el fakeSpawn (mismo número, otra familia).
+    const port = await new Promise((res) => {
+      const s = createServer();
+      s.listen(0, '::1', () => {
+        const p = s.address().port;
+        s.close(() => res(p));
+      });
+    });
+    const stack = stackWith(getStack('vite-react'), port);
+    const r = await smokeApp(tmp(), stack, {
+      kind: 'dev',
+      spawnFn: fakeSpawn((req, res) => res.writeHead(200).end(), { port, host: '::1' }),
+      killGroup: killNoop,
+    });
+    cleanup();
+    expect(r.ok).toBe(true);
+    expect(r.checks.find((c) => c.name === 'GET /').status).toBe('pass');
   });
 
   it('health != 200 → fail strict', async () => {

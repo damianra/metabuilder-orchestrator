@@ -170,7 +170,11 @@ deep route → `index.html` (SPA fallback). Severidad por DB: **embebida
 5xx es warn y un boot que no levanta es skip+warn, porque la regla del
 workflow es que la validación nunca depende de servicios/credenciales
 reales (wiring sí sigue fallando: 404s y SPA roto siempre fallan).
-Frontend-only → `GET /` 200 sobre el dev server. Si el puerto ya está
+Frontend-only → `GET /` 200 sobre el dev server. El probe prueba
+**ambos loopbacks** (`127.0.0.1` y `[::1]`): vite bindea `localhost`
+y en hosts donde resuelve a `::1` (Node ≥20) escucha solo IPv6 —
+un probe IPv4 puro producía boot-fail espurio con el server arriba.
+Si el puerto ya está
 ocupado por otro proceso → skip seguro (imposible distinguir server
 propio de ajeno). Opt-out: `--no-smoke` (canal `smokeEnabled`) o
 `plan.smoke === false`. El resultado queda en el canal `smokeResult`
