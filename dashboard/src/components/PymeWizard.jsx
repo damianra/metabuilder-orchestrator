@@ -217,7 +217,9 @@ export default function PymeWizard({ onEnqueued }) {
 
   const sendDesign = async (text) => {
     const t = text.trim();
-    if (!t || designBusy) return;
+    // Solo bloquea un chat en curso — createAndSend la llama con
+    // designBusy='create' para mandar el brief como primer mensaje.
+    if (!t || designBusy === 'chat' || inflight) return;
     setDesignBusy('chat');
     const pending = { user: t, reply: '' };
     setInflight(pending);
