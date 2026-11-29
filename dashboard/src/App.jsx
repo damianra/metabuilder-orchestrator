@@ -115,13 +115,15 @@ export default function App() {
 
   // Tema + motif por área — cada tab se siente en su territorio:
   // diseño = estudio azul, backend = ciudad nocturna gold, mobile =
-  // taller emerald, fullstack = arquitectura amber, detalle = neutro,
-  // archivados = estilo Parrot OS (dark + cyan geométrico/terminal).
+  // taller emerald, fullstack = arquitectura amber, pyme = vidriera
+  // violet, detalle = neutro, archivados = estilo Parrot OS (dark +
+  // cyan geométrico/terminal).
   const theme = {
     design: 'theme-design motif-studio',
     list: 'theme-backend motif-gotham',
     fullstack: 'theme-fullstack motif-stack',
     mobile: 'theme-mobile motif-mobile',
+    pyme: 'theme-pyme motif-shop',
     detail: 'theme-neutral',
     projects: 'theme-neutral',
     archivados: 'theme-parrot motif-parrot',

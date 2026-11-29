@@ -45,7 +45,7 @@ const PRESETS = [
   {
     id: 'servicios',
     icon: Briefcase,
-    label: 'Servicios / landing',
+    label: 'Servicios / página web',
     desc: 'Presentar el negocio y captar consultas',
     appType: 'landing',
     scope: 'frontend',
@@ -77,6 +77,27 @@ const PRESETS = [
 ];
 
 const STEP_LABELS = ['Tipo de negocio', 'Tus datos', 'Opciones', 'Confirmar', 'Listo'];
+
+// Ids del registry de compliance → lenguaje de negocio (los chips
+// crudos 'terminos'/'pagos'/'fiscal' no le dicen nada a un comerciante).
+const COMPLIANCE_LABELS = {
+  cookies: 'Aviso de cookies',
+  terminos: 'Términos y condiciones',
+  pagos: 'Pagos online',
+  auth: 'Login de usuarios',
+  fiscal: 'Datos fiscales (CUIT, razón social)',
+};
+const complianceLabel = (id) => COMPLIANCE_LABELS[id] ?? id;
+
+// Status del job en lenguaje llano — 'running'/'pending' son jerga.
+const JOB_LABELS = {
+  pending: 'en cola',
+  running: 'generando',
+  cancelling: 'cancelando',
+  done: '¡lista!',
+  failed: 'falló',
+  cancelled: 'cancelada',
+};
 
 const input =
   'w-full rounded-lg bg-slate-900 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 ring-1 ring-accent-500/50 focus:ring-2 focus:ring-accent-500 outline-none';
@@ -284,13 +305,14 @@ export default function PymeWizard({ onEnqueued }) {
                             : [...form.compliance, id],
                         )
                       }
+                      title={id}
                       className={`rounded px-2.5 py-1 text-xs font-semibold ring-1 ${
                         form.compliance.includes(id)
                           ? 'bg-accent-500/20 text-accent-300 ring-accent-500'
                           : 'text-slate-400 ring-slate-600 hover:ring-slate-400'
                       }`}
                     >
-                      {id}
+                      {complianceLabel(id)}
                     </button>
                   ))}
                 </div>
@@ -320,7 +342,7 @@ export default function PymeWizard({ onEnqueued }) {
               <div className="flex gap-2"><dt className="w-24 shrink-0 text-slate-500">Tipo</dt><dd className="text-slate-200">{preset.label}</dd></div>
               <div className="flex gap-2"><dt className="w-24 shrink-0 text-slate-500">Alcance</dt><dd className="text-slate-200">{form.scope === 'frontend' ? 'Solo la web' : 'Web + sistema'}</dd></div>
               {form.phone && <div className="flex gap-2"><dt className="w-24 shrink-0 text-slate-500">WhatsApp</dt><dd className="text-slate-200">{form.phone}</dd></div>}
-              {form.compliance.length > 0 && <div className="flex gap-2"><dt className="w-24 shrink-0 text-slate-500">Extras</dt><dd className="text-slate-200">{form.compliance.join(', ')}</dd></div>}
+              {form.compliance.length > 0 && <div className="flex gap-2"><dt className="w-24 shrink-0 text-slate-500">Extras</dt><dd className="text-slate-200">{form.compliance.map(complianceLabel).join(', ')}</dd></div>}
               <div className="flex gap-2"><dt className="w-24 shrink-0 text-slate-500">Idea</dt><dd className="text-slate-400 italic">{preset.idea(form.name.trim())}</dd></div>
             </dl>
             {error && <p className="rounded bg-red-500/10 px-3 py-2 text-xs text-red-300 ring-1 ring-red-500/40">{error}</p>}
@@ -330,14 +352,19 @@ export default function PymeWizard({ onEnqueued }) {
         {step === 4 && (
           <div className="space-y-3">
             <p className="flex items-center gap-2 text-sm text-emerald-300">
-              <CircleCheckBig size={16} /> Job #{job?.id} encolado
-              {job?.status && !['done', 'failed', 'cancelled'].includes(job.status)
-                ? ' — tu app se está generando…'
-                : job?.status === 'done'
-                  ? ' — ¡lista!'
-                  : job?.status
-                    ? ` — ${job.status}`
+              <CircleCheckBig size={16} /> Pedido #{job?.id} recibido
+              {job?.status === 'done'
+                ? ' — ¡tu app está lista!'
+                : job?.status === 'failed'
+                  ? ' — la generación falló'
+                  : job?.status === 'cancelled'
+                    ? ' — cancelada'
                     : ' — tu app se está generando…'}
+              {job?.status && JOB_LABELS[job.status] && job.status !== 'done' && (
+                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  {JOB_LABELS[job.status]}
+                </span>
+              )}
             </p>
             <div className="flex flex-wrap gap-2">
               {job?.projectSlug && job?.status === 'done' ? (
