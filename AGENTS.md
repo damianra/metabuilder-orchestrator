@@ -90,9 +90,14 @@ Aplica a cualquier agente/persona que modifique el orquestador.
    (ej. `fix/state-reducer-null`, `feat/api-skeleton`).
 2. **Commits semánticos** (Conventional Commits): `feat:`, `fix:`,
    `docs:`, `refactor:`, `test:`, `chore:` + descripción corta.
-3. **Push de la rama** → crear PR a `main` vía REST (no hay `gh` CLI):
+3. **Push de la rama** → crear PR a `main` con `gh pr create`
+   (`gh` CLI está instalado y autenticado como `damianra` — token
+   `gho_` con scopes `repo`+`workflow` en el keyring; también sirve
+   para `gh pr merge/view/checks`) o vía REST
    `createPullRequest(token, 'damianra', 'metabuilder-orchestrator',
-   { head, title, body })` de `src/tools/github.js` con `GITHUB_TOKEN`.
+   { head, title, body })` de `src/tools/github.js` con `GITHUB_TOKEN`
+   — el token `.env` puede expirar (401), `gh` es el fallback
+   verificado.
 4. **CI corre `npm test` en cada PR** (`.github/workflows/test.yml`,
    Node 22, sin secrets) — compuerta determinística automática.
    **La validación funcional del sub-agente es acotada al diff**:
