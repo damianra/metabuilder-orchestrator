@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,10 +6,16 @@ import {
   CalendarCheck,
   CircleCheckBig,
   ClipboardList,
+  ExternalLink,
+  Eye,
   LoaderCircle,
   Newspaper,
+  Palette,
   Plus,
+  Save,
+  Send,
   ShoppingBag,
+  Sparkles,
   Store,
 } from 'lucide-react';
 import { api } from '../api.js';
@@ -76,7 +82,8 @@ const PRESETS = [
   },
 ];
 
-const STEP_LABELS = ['Tipo de negocio', 'Tus datos', 'Opciones', 'Confirmar', 'Listo'];
+const STEP_LABELS = ['Tipo de negocio', 'Tus datos', 'Tu marca', 'Opciones', 'Confirmar', 'Diseño', 'Listo'];
+const STYLES = ['Moderno', 'Cálido', 'Minimalista', 'Elegante', 'Divertido'];
 
 // Ids del registry de compliance → lenguaje de negocio (los chips
 // crudos 'terminos'/'pagos'/'fiscal' no le dicen nada a un comerciante).
@@ -108,12 +115,26 @@ export default function PymeWizard({ onEnqueued }) {
   const [step, setStep] = useState(0);
   const [preset, setPreset] = useState(null);
   const [options, setOptions] = useState(null);
-  const [form, setForm] = useState({ name: '', phone: '', scope: '', compliance: [], github: false });
+  const [form, setForm] = useState({
+    name: '', phone: '', scope: '', compliance: [], github: false,
+    color: '#d97706', style: 'Moderno', notes: '',
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [job, setJob] = useState(null); // {id, projectSlug?}
   const [backendBusy, setBackendBusy] = useState(false);
   const [backendQueued, setBackendQueued] = useState(false);
+  // Sesión de diseño embebida (paso 'Diseño'): transcript + inflight
+  // del turno en curso + preview + conflicto con sesión viva ajena.
+  const [design, setDesign] = useState(null);
+  const [inflight, setInflight] = useState(null);
+  const [activity, setActivity] = useState('');
+  const [designBusy, setDesignBusy] = useState('');
+  const [conflict, setConflict] = useState(false);
+  const [savedSlug, setSavedSlug] = useState(null);
+  const [designInput, setDesignInput] = useState('');
+  const [published, setPublished] = useState(false);
+  const startedRef = useRef(false);
 
   useEffect(() => {
     api.options().then(setOptions).catch(() => setOptions({ compliance: [] }));
@@ -153,7 +174,7 @@ export default function PymeWizard({ onEnqueued }) {
   };
 
   const canNext =
-    step === 1 ? form.name.trim().length >= 2 : step === 2 ? Boolean(form.scope) : true;
+    step === 1 ? form.name.trim().length >= 2 : step === 3 ? Boolean(form.scope) : true;
 
   const submit = async () => {
     setBusy(true);
@@ -170,7 +191,7 @@ export default function PymeWizard({ onEnqueued }) {
       if (form.github) body.github = true;
       const { job: j } = await api.enqueueRun(body);
       setJob(j);
-      setStep(4);
+      setStep(6);
       onEnqueued?.();
     } catch (e) {
       setError(e.message);
@@ -179,11 +200,158 @@ export default function PymeWizard({ onEnqueued }) {
     }
   };
 
+  // Brief semilla: idea del preset + specs de marca — el agente
+  // diseña con los datos del negocio, nada genérico.
+  const brief = () =>
+    [
+      preset.idea(form.name.trim()),
+      `Identidad visual de la marca: color principal ${form.color}, estilo ${form.style}.`,
+      form.phone.trim() &&
+        `El contacto/pedido se confirma por WhatsApp al ${form.phone.trim()} (link wa.me con el mensaje ya armado).`,
+      form.notes.trim(),
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+  const refreshDesign = () => api.designStatus().then(setDesign).catch(() => {});
+
+  const sendDesign = async (text) => {
+    const t = text.trim();
+    if (!t || designBusy) return;
+    setDesignBusy('chat');
+    const pending = { user: t, reply: '' };
+    setInflight(pending);
+    setActivity('');
+    try {
+      const r = await api.designChat(t, {
+        onChunk: (c) => {
+          pending.reply += c;
+          setInflight({ ...pending });
+        },
+        onActivity: setActivity,
+      });
+      if (!r.ok) setError(r.error);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setDesignBusy('');
+      setInflight(null);
+      setActivity('');
+      refreshDesign();
+    }
+  };
+
+  const createAndSend = async () => {
+    setDesignBusy('create');
+    setError(null);
+    try {
+      await api.createDesign();
+      setConflict(false);
+      await sendDesign(brief());
+      await refreshDesign();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setDesignBusy('');
+    }
+  };
+
+  // Al entrar al paso Diseño: si hay una sesión viva (de Diseñar app o
+  // una corrida anterior) → conflicto; si no, se crea y se manda el
+  // brief con las specs como primer mensaje.
+  useEffect(() => {
+    if (step !== 5 || startedRef.current) return;
+    startedRef.current = true;
+    (async () => {
+      try {
+        const st = await api.designStatus();
+        setDesign(st);
+        if (st?.exists) setConflict(true);
+        else await createAndSend();
+      } catch (e) {
+        setError(e.message);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
+  useEffect(() => {
+    if (step !== 5) return;
+    const t = setInterval(refreshDesign, 3000);
+    return () => clearInterval(t);
+  }, [step]);
+
+  const discardAndCreate = async () => {
+    setDesignBusy('discard');
+    try {
+      await api.discardDesign();
+      await createAndSend();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setDesignBusy('');
+    }
+  };
+
+  const startPreview = async () => {
+    setDesignBusy('dev');
+    try {
+      await api.designDev();
+      await refreshDesign();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setDesignBusy('');
+    }
+  };
+
+  // Guardar materializa el workspace en generated-apps/<slug> — los
+  // ids de compliance viajan para que saveDesign aplique los overlays
+  // (footer fiscal, LegalPages, banner cookies) igual que en un run.
+  const saveDesignApp = async () => {
+    setDesignBusy('save');
+    setError(null);
+    try {
+      const base = slugify(form.name.trim());
+      let lastErr = 'no se pudo guardar el diseño';
+      for (const cand of [base, `${base}-2`, `${base}-3`]) {
+        try {
+          const r = await api.designSave(cand, form.compliance.join(','));
+          if (r?.ok) {
+            setSavedSlug(r.slug ?? cand);
+            setStep(6);
+            return;
+          }
+          lastErr = r?.error ?? lastErr;
+        } catch (e) {
+          lastErr = e.message;
+        }
+        if (!/ya existe/.test(lastErr)) break;
+      }
+      setError(lastErr);
+    } finally {
+      setDesignBusy('');
+    }
+  };
+
+  const publish = async () => {
+    setBackendBusy(true);
+    setError(null);
+    try {
+      await api.action(savedSlug, { action: 'publish', ghpages: true });
+      setPublished(true);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBackendBusy(false);
+    }
+  };
+
   const addBackend = async () => {
     setBackendBusy(true);
     setError(null);
     try {
-      const r = await api.action(job.projectSlug, { action: 'add-backend' });
+      const r = await api.action(savedSlug ?? job.projectSlug, { action: 'add-backend' });
       if (r?.job) setBackendQueued(true);
       else setError('no se pudo encolar add-backend');
     } catch (e) {
@@ -268,7 +436,61 @@ export default function PymeWizard({ onEnqueued }) {
           </div>
         )}
 
+
         {step === 2 && (
+          <div className="space-y-4">
+            <p className="flex items-center gap-2 text-xs text-slate-400">
+              <Palette size={14} className="text-accent-400" />
+              Estas specs van al agente de diseño — tu web sale con tu identidad, no genérica.
+            </p>
+            <div className="flex items-center gap-3">
+              <label htmlFor="pyme-color" className="text-xs font-semibold text-slate-400">
+                Color de marca
+              </label>
+              <input
+                id="pyme-color"
+                type="color"
+                value={form.color}
+                onChange={(e) => set('color', e.target.value)}
+                className="h-9 w-14 cursor-pointer rounded bg-slate-900 ring-1 ring-slate-600"
+              />
+              <span className="font-mono text-xs text-slate-400">{form.color}</span>
+            </div>
+            <div>
+              <p className="mb-1.5 text-xs font-semibold text-slate-400">Estilo</p>
+              <div className="flex flex-wrap gap-1.5">
+                {STYLES.map((st) => (
+                  <button
+                    key={st}
+                    onClick={() => set('style', st)}
+                    className={`rounded px-2.5 py-1 text-xs font-semibold ring-1 ${
+                      form.style === st
+                        ? 'bg-accent-500/20 text-accent-300 ring-accent-500'
+                        : 'text-slate-400 ring-slate-600 hover:ring-slate-400'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-400" htmlFor="pyme-notes">
+                Algo más que quieras contarle (opcional)
+              </label>
+              <textarea
+                id="pyme-notes"
+                rows={2}
+                className={input}
+                placeholder="Ej. fotos reales de mis productos, algo rústico, tipografía grande"
+                value={form.notes}
+                onChange={(e) => set('notes', e.target.value)}
+              />
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
           <div className="space-y-4">
             <div>
               <p className="mb-1.5 text-xs font-semibold text-slate-400">¿Qué incluye?</p>
@@ -332,7 +554,7 @@ export default function PymeWizard({ onEnqueued }) {
           </div>
         )}
 
-        {step === 3 && (
+        {step === 4 && (
           <div className="space-y-3 text-sm">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
               Resumen — <ClipboardList size={12} className="inline" /> revisá antes de crear
@@ -343,32 +565,143 @@ export default function PymeWizard({ onEnqueued }) {
               <div className="flex gap-2"><dt className="w-24 shrink-0 text-slate-500">Alcance</dt><dd className="text-slate-200">{form.scope === 'frontend' ? 'Solo la web' : 'Web + sistema'}</dd></div>
               {form.phone && <div className="flex gap-2"><dt className="w-24 shrink-0 text-slate-500">WhatsApp</dt><dd className="text-slate-200">{form.phone}</dd></div>}
               {form.compliance.length > 0 && <div className="flex gap-2"><dt className="w-24 shrink-0 text-slate-500">Extras</dt><dd className="text-slate-200">{form.compliance.map(complianceLabel).join(', ')}</dd></div>}
+              <div className="flex gap-2"><dt className="w-24 shrink-0 text-slate-500">Marca</dt><dd className="flex items-center gap-1.5 text-slate-200"><span className="inline-block h-3 w-3 rounded-sm ring-1 ring-slate-500" style={{ background: form.color }} />{form.style}</dd></div>
+              {form.notes.trim() && <div className="flex gap-2"><dt className="w-24 shrink-0 text-slate-500">Notas</dt><dd className="text-slate-200">{form.notes}</dd></div>}
               <div className="flex gap-2"><dt className="w-24 shrink-0 text-slate-500">Idea</dt><dd className="text-slate-400 italic">{preset.idea(form.name.trim())}</dd></div>
             </dl>
             {error && <p className="rounded bg-red-500/10 px-3 py-2 text-xs text-red-300 ring-1 ring-red-500/40">{error}</p>}
           </div>
         )}
 
-        {step === 4 && (
+        {step === 5 && (
           <div className="space-y-3">
-            <p className="flex items-center gap-2 text-sm text-emerald-300">
-              <CircleCheckBig size={16} /> Pedido #{job?.id} recibido
-              {job?.status === 'done'
-                ? ' — ¡tu app está lista!'
-                : job?.status === 'failed'
-                  ? ' — la generación falló'
-                  : job?.status === 'cancelled'
-                    ? ' — cancelada'
-                    : ' — tu app se está generando…'}
-              {job?.status && JOB_LABELS[job.status] && job.status !== 'done' && (
-                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  {JOB_LABELS[job.status]}
-                </span>
-              )}
-            </p>
+            {conflict ? (
+              <div className="space-y-3">
+                <p className="text-sm text-amber-300">Ya hay un diseño en progreso en el estudio.</p>
+                <p className="text-xs text-slate-400">
+                  Podés descartarlo y empezar el de {form.name || 'tu negocio'} con tus specs, o seguir el actual desde el tab Diseñar app.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button onClick={discardAndCreate} disabled={Boolean(designBusy)} className={`${btn} bg-accent-600 text-white hover:bg-accent-700`}>
+                    {designBusy === 'discard' ? <LoaderCircle size={13} className="animate-spin" /> : <Sparkles size={13} />} descartar y empezar
+                  </button>
+                  <a href="#/" className={`${btn} text-accent-300 ring-1 ring-accent-400/50 hover:bg-accent-500/10`}>
+                    ir a Diseñar app
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="max-h-64 space-y-2 overflow-y-auto rounded-lg bg-slate-900 p-3 ring-1 ring-slate-700">
+                  {(design?.messages ?? [])
+                    .filter(
+                      (m, i, ms) =>
+                        !(i === ms.length - 1 && m.role === 'user' && m.text === inflight?.user),
+                    )
+                    .map((m, i) => (
+                      <p key={i} className="text-xs">
+                        <span className={`font-semibold ${m.role === 'user' ? 'text-accent-300' : 'text-emerald-300'}`}>
+                          {m.role === 'user' ? 'Vos: ' : 'Diseñador: '}
+                        </span>
+                        <span className="text-slate-300">{m.text.length > 600 ? `${m.text.slice(0, 600)}…` : m.text}</span>
+                      </p>
+                    ))}
+                  {inflight && (
+                    <>
+                      <p className="text-xs">
+                        <span className="font-semibold text-accent-300">Vos: </span>
+                        <span className="text-slate-300">{inflight.user}</span>
+                      </p>
+                      <p className="text-xs">
+                        <span className="font-semibold text-emerald-300">Diseñador: </span>
+                        <span className="text-slate-300">{inflight.reply || '…'}</span>
+                      </p>
+                    </>
+                  )}
+                  {activity && <p className="text-[11px] text-slate-500">▸ {activity}</p>}
+                  {designBusy === 'create' && (
+                    <p className="text-xs text-slate-500">creando tu estudio de diseño…</p>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    className={input}
+                    placeholder="Pedí un cambio — ej. 'hero más oscuro', 'botones más redondeados'"
+                    value={designInput}
+                    onChange={(e) => setDesignInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && designInput.trim()) {
+                        sendDesign(designInput);
+                        setDesignInput('');
+                      }
+                    }}
+                    disabled={Boolean(designBusy)}
+                  />
+                  <button
+                    onClick={() => {
+                      sendDesign(designInput);
+                      setDesignInput('');
+                    }}
+                    disabled={Boolean(designBusy) || !designInput.trim()}
+                    className={`${btn} bg-accent-600 text-white hover:bg-accent-700`}
+                    aria-label="enviar"
+                  >
+                    <Send size={13} />
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {!design?.urls?.[0] ? (
+                    <button onClick={startPreview} disabled={Boolean(designBusy)} className={`${btn} text-slate-300 ring-1 ring-slate-500/50 hover:bg-slate-800`}>
+                      {designBusy === 'dev' ? <LoaderCircle size={13} className="animate-spin" /> : <Eye size={13} />} vista previa
+                    </button>
+                  ) : (
+                    <a href={design.urls[0]} target="_blank" rel="noreferrer" className={`${btn} text-accent-300 ring-1 ring-accent-400/50 hover:bg-accent-500/10`}>
+                      <ExternalLink size={13} /> {design.urls[0]}
+                    </a>
+                  )}
+                  <button onClick={saveDesignApp} disabled={Boolean(designBusy)} className={`${btn} bg-accent-600 text-white hover:bg-accent-700`}>
+                    {designBusy === 'save' ? <LoaderCircle size={13} className="animate-spin" /> : <Save size={13} />} guardar y continuar
+                  </button>
+                </div>
+                {design?.urls?.[0] && (
+                  <iframe
+                    title="vista previa del diseño"
+                    src={design.urls[0]}
+                    className="h-[420px] w-full rounded-lg bg-white ring-1 ring-slate-700"
+                  />
+                )}
+              </>
+            )}
+            {error && <p className="rounded bg-red-500/10 px-3 py-2 text-xs text-red-300 ring-1 ring-red-500/40">{error}</p>}
+          </div>
+        )}
+
+        {step === 6 && (
+          <div className="space-y-3">
+            {savedSlug ? (
+              <p className="flex items-center gap-2 text-sm text-emerald-300">
+                <CircleCheckBig size={16} /> ¡Lista! Tu app <span className="font-mono">{savedSlug}</span> ya está en Proyectos.
+              </p>
+            ) : (
+              <p className="flex items-center gap-2 text-sm text-emerald-300">
+                <CircleCheckBig size={16} /> Pedido #{job?.id} recibido
+                {job?.status === 'done'
+                  ? ' — ¡tu app está lista!'
+                  : job?.status === 'failed'
+                    ? ' — la generación falló'
+                    : job?.status === 'cancelled'
+                      ? ' — cancelada'
+                      : ' — tu app se está generando…'}
+                {job?.status && JOB_LABELS[job.status] && job.status !== 'done' && (
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    {JOB_LABELS[job.status]}
+                  </span>
+                )}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
-              {job?.projectSlug && job?.status === 'done' ? (
-                <a href={`#/p/${job.projectSlug}`} className={`${btn} bg-accent-600 text-white hover:bg-accent-700`}>
+              {savedSlug || (job?.projectSlug && job?.status === 'done') ? (
+                <a href={`#/p/${savedSlug ?? job.projectSlug}`} className={`${btn} bg-accent-600 text-white hover:bg-accent-700`}>
                   ver el proyecto
                 </a>
               ) : (
@@ -379,7 +712,8 @@ export default function PymeWizard({ onEnqueued }) {
               <a href="#/" className={`${btn} text-accent-300 ring-1 ring-accent-400/50 hover:bg-accent-500/10`}>
                 Diseñar app
               </a>
-              {form.scope === 'frontend' && job?.projectSlug && job?.status === 'done' && !backendQueued && (
+              {(savedSlug ? form.scope === 'fullstack' : form.scope === 'frontend' && job?.projectSlug && job?.status === 'done') &&
+                !backendQueued && (
                 <button
                   onClick={addBackend}
                   disabled={backendBusy}
@@ -389,13 +723,28 @@ export default function PymeWizard({ onEnqueued }) {
                   agregar backend
                 </button>
               )}
+              {savedSlug && form.github && !published && (
+                <button
+                  onClick={publish}
+                  disabled={backendBusy}
+                  className={`${btn} text-slate-300 ring-1 ring-slate-500/50 hover:bg-slate-800`}
+                >
+                  {backendBusy ? <LoaderCircle size={13} className="animate-spin" /> : <ExternalLink size={13} />}
+                  publicar en GitHub
+                </button>
+              )}
+              {published && (
+                <span className="flex items-center gap-1.5 text-xs text-emerald-300">
+                  <CircleCheckBig size={13} /> publicación en curso — el repo queda en tu cuenta de GitHub.
+                </span>
+              )}
               {backendQueued && (
                 <span className="flex items-center gap-1.5 text-xs text-emerald-300">
                   <CircleCheckBig size={13} /> backend encolado — se agrega cuando el worker lo tome.
                 </span>
               )}
             </div>
-            {form.scope === 'frontend' && job?.status !== 'done' && (
+            {!savedSlug && form.scope === 'frontend' && job?.status !== 'done' && (
               <p className="text-xs text-slate-500">
                 Cuando termine la generación vas a poder agregarle el backend desde aquí o desde su detalle en Proyectos.
               </p>
@@ -405,12 +754,12 @@ export default function PymeWizard({ onEnqueued }) {
         )}
       </div>
 
-      {step > 0 && step < 4 && (
+      {step > 0 && step <= 4 && (
         <div className="mt-3 flex justify-between">
           <button onClick={() => setStep(step - 1)} className={`${btn} text-slate-400 ring-1 ring-slate-600 hover:bg-slate-800`}>
             <ArrowLeft size={14} /> atrás
           </button>
-          {step < 3 ? (
+          {step <= 3 ? (
             <button
               onClick={() => setStep(step + 1)}
               disabled={!canNext}
@@ -419,10 +768,15 @@ export default function PymeWizard({ onEnqueued }) {
               siguiente <ArrowRight size={14} />
             </button>
           ) : (
-            <button onClick={submit} disabled={busy} className={`${btn} bg-accent-600 text-white hover:bg-accent-700`}>
-              {busy ? <LoaderCircle size={14} className="animate-spin" /> : <CircleCheckBig size={14} />}
-              crear mi app
-            </button>
+            <div className="flex items-center gap-3">
+              <button onClick={submit} disabled={busy} className={`${btn} text-slate-400 ring-1 ring-slate-600 hover:bg-slate-800`}>
+                {busy ? <LoaderCircle size={14} className="animate-spin" /> : null}
+                generar sin diseño
+              </button>
+              <button onClick={() => setStep(5)} className={`${btn} bg-accent-600 text-white hover:bg-accent-700`}>
+                <Sparkles size={14} /> diseñar mi web
+              </button>
+            </div>
           )}
         </div>
       )}

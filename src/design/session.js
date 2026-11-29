@@ -15,6 +15,7 @@ import { writeAgentsMd } from '../agents/preflight.js';
 import { writeReadme } from '../agents/finalizer.js';
 import { writeDataContract } from '../tools/data-contract.js';
 import { initGitRepo } from '../agents/common.js';
+import { complianceFor, complianceOverlayDirs, copyOverlayMissing } from '../compliance/index.js';
 import { resolveArchSafe } from '../arch/index.js';
 import { getStack } from '../stacks/index.js';
 import {
@@ -391,7 +392,7 @@ async function saveDesignAttach(slug) {
   return { ok: true, slug };
 }
 
-export async function saveDesign(slug) {
+export async function saveDesign(slug, { compliance = null } = {}) {
   if (!existsSync(join(DESIGN_DIR, 'package.json'))) return { ok: false, error: 'no hay diseño para guardar' };
   // Modo attach: el target viene de design-state (se eligió al crear),
   // no del input — slug del body se ignora.
@@ -401,12 +402,26 @@ export async function saveDesign(slug) {
   if (existsSync(dest)) return { ok: false, error: `ya existe ${slug}` };
   stopDevRun(DESIGN_DIR);
   mkdirSync(config.generatedAppsDir, { recursive: true });
+  const state = readState(); // leer antes de borrar statePath (plan usa messages/created)
   // Sin node_modules ni state files de sesión — la app guardada arranca
   // con install propio (awaitInstall en dest) y sin el historial del chat.
   cpSync(DESIGN_DIR, dest, {
     recursive: true,
     filter: (src) => !SAVE_EXCLUDE.has(basename(src)),
   });
+  // Compliance (v16+pyme): la ruta run aplica overlays en preflight —
+  // una app guardada desde diseño recibe los mismos componentes
+  // determinísticos (nunca pisa lo que el agente ya pudo escribir en el
+  // chat). Resolución idéntica al pipeline: flag > inferencia por idea.
+  const complianceIds = complianceFor({
+    idea: state.messages?.find((m) => m.role === 'user')?.text ?? '',
+    scope: 'frontend',
+    flag: Array.isArray(compliance) ? compliance.join(',') : compliance,
+  });
+  for (const rel of complianceOverlayDirs(complianceIds)) {
+    const odir = join(config.rootDir, 'src', 'compliance', rel);
+    if (existsSync(odir)) copyOverlayMissing(odir, dest);
+  }
   // node_modules quedó fuera del copy → install propio en el destino.
   clearInstall(dest); // la cache por dir devuelve resultado viejo sin re-correr
   startInstall(dest);
@@ -415,7 +430,6 @@ export async function saveDesign(slug) {
     rmSync(dest, { recursive: true, force: true }); // no dejar slug ocupado
     return { ok: false, error: `npm install en ${slug} falló: ${install?.stderr?.slice(-200) ?? ''}` };
   }
-  const state = readState(); // leer antes de borrar statePath (plan usa messages/created)
   rmSync(statePath, { force: true });
   writeFileSync(
     join(dest, 'plan.json'),
@@ -430,7 +444,7 @@ export async function saveDesign(slug) {
           startedAt: state.created ?? null,
           finishedAt: new Date().toISOString(),
         },
-        compliance: ['privacidad', 'notfound'],
+        compliance: complianceIds,
         stacks: { frontend: state.frontendStackId ?? 'vite-react' },
         validated: true,
         steps: [

@@ -1382,7 +1382,7 @@ export function createDashboardApp({
         return res.status(409).json({ error: `${attachTo} tiene un job en curso` });
       }
     }
-    const r = await saveDesign(slug);
+    const r = await saveDesign(slug, { compliance: req.body?.compliance ?? null });
     res.status(r.ok ? 201 : 409).json(r);
   });
 

@@ -1,22 +1,7 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { complianceFor, complianceOverlayDirs } from '../compliance/index.js';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { complianceFor, complianceOverlayDirs, copyOverlayMissing } from '../compliance/index.js';
 import { imageSourcesText } from '../tools/image-policy.js';
-import { basename, dirname, join } from 'node:path';
-
-// Copia solo los archivos del overlay que falten en el proyecto —
-// idempotente y seguro en resume: nunca pisa archivos que el builder
-// ya pudo haber personalizado.
-const copyOverlayMissing = (odir, dir) => {
-  for (const entry of readdirSync(odir, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile()) continue;
-    const rel = join(entry.parentPath ?? entry.path, entry.name).slice(odir.length + 1);
-    const dest = join(dir, rel);
-    if (!existsSync(dest)) {
-      mkdirSync(dirname(dest), { recursive: true });
-      cpSync(join(odir, rel), dest);
-    }
-  }
-};
+import { basename, join } from 'node:path';
 import { config } from '../config.js';
 import { run } from '../tools/shell.js';
 import { checkEngineAuth } from '../tools/acp.js';

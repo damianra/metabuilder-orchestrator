@@ -3,6 +3,8 @@
 // que se inyecta en los pasos, requirements declarativos del validator
 // con error+prompt equivalente, regex `infer` opcional para detección
 // por idea).
+import { cpSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import privacidad from './privacidad.js';
 import notfound from './notfound.js';
 import cookies from './cookies.js';
@@ -108,4 +110,19 @@ export function applyCompliance(plan, ids) {
   }
   if (steps.length) plan.compliance = ids;
   return plan;
+}
+
+// Copia solo los archivos del overlay que falten en el proyecto —
+// idempotente y seguro en resume/saveDesign: nunca pisa archivos que
+// el builder/agente ya pudo haber personalizado.
+export function copyOverlayMissing(odir, dir) {
+  for (const entry of readdirSync(odir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const rel = join(entry.parentPath ?? entry.path, entry.name).slice(odir.length + 1);
+    const dest = join(dir, rel);
+    if (!existsSync(dest)) {
+      mkdirSync(dirname(dest), { recursive: true });
+      cpSync(join(odir, rel), dest);
+    }
+  }
 }
