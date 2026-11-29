@@ -1152,7 +1152,14 @@ export function createDashboardApp({
     }
     if (req.body?.stackFrontend && getStack(String(req.body.stackFrontend))?.kind !== 'frontend')
         return res.status(400).json({ error: `stack-frontend desconocido: ${req.body.stackFrontend}` });
-    const r = createDesign({ attachTo: forSlug || null, frontendStackId: req.body?.stackFrontend, reference: req.body?.reference });
+    // origin: marca de procedencia de la sesión (wizard PyME la usa
+    // para que la UI avise "este diseño ES tu app") — solo kind/name.
+    const o = req.body?.origin;
+    const origin =
+      o && typeof o === 'object' && String(o.kind ?? '').trim()
+        ? { kind: String(o.kind).slice(0, 24), name: String(o.name ?? '').slice(0, 80) }
+        : null;
+    const r = createDesign({ attachTo: forSlug || null, frontendStackId: req.body?.stackFrontend, reference: req.body?.reference, origin });
     res.status(r.ok ? 201 : 409).json(r);
   });
 

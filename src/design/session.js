@@ -111,7 +111,7 @@ export function designStatus(dir = DESIGN_DIR) {
 // (v10) ata el diseño a un proyecto backend existente: el chat diseña
 // contra su API real y `saveDesign` copia el front dentro del mismo
 // proyecto en vez de crear uno nuevo.
-export function createDesign({ attachTo = null, frontendStackId = 'vite-react', reference = null } = {}) {
+export function createDesign({ attachTo = null, frontendStackId = 'vite-react', reference = null, origin = null } = {}) {
   const fst = getStack(frontendStackId)?.kind === 'frontend' ? getStack(frontendStackId) : getStack('vite-react');
   touchActivity();
   if (existsSync(join(DESIGN_DIR, 'package.json'))) return { ok: false, error: 'ya existe un diseño en curso — descartalo o guardalo' };
@@ -138,7 +138,10 @@ export function createDesign({ attachTo = null, frontendStackId = 'vite-react', 
   // exactos; el state lo recuerda para inyectar el bloque de
   // contexto en cada turno del chat.
   if (ref) copyReference(ref, DESIGN_DIR);
-  writeState({ messages: [], created: new Date().toISOString(), attachTo, frontendStackId: fst.id, reference: ref });
+  // origin: marca de quién creó la sesión (ej. {kind:'pyme', name}) —
+  // la UI la muestra para que el usuario sepa que el diseño en curso
+  // ES su app y no una sesión genérica nueva.
+  writeState({ messages: [], created: new Date().toISOString(), attachTo, frontendStackId: fst.id, reference: ref, origin });
   startInstall(DESIGN_DIR);
   return { ok: true, reference: ref };
 }
