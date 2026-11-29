@@ -16,7 +16,7 @@ describe('PymeWizard', () => {
   it('muestra los 4 presets de tipo de negocio', () => {
     render(<PymeWizard />);
     expect(screen.getByText('Tienda / catálogo')).toBeTruthy();
-    expect(screen.getByText('Servicios / landing')).toBeTruthy();
+    expect(screen.getByText('Servicios / página web')).toBeTruthy();
     expect(screen.getByText('Reservas / turnos')).toBeTruthy();
     expect(screen.getByText('Contenido / blog')).toBeTruthy();
   });
@@ -34,7 +34,7 @@ describe('PymeWizard', () => {
 
   it('confirmación muestra resumen con la idea armada', async () => {
     render(<PymeWizard />);
-    fireEvent.click(screen.getByText('Servicios / landing'));
+    fireEvent.click(screen.getByText('Servicios / página web'));
     fireEvent.change(screen.getByLabelText('Nombre del negocio *'), {
       target: { value: 'Estudio Gómez' },
     });

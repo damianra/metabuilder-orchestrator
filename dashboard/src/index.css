@@ -9,6 +9,7 @@
  *   backend   → gold    (ciudad nocturna — skyline + haz + luna)
  *   mobile    → emerald (dev mobile — phones, app-grid, señal)
  *   fullstack → amber   (stack — blueprint + db/api/capas)
+ *   pyme      → violet  (comercio — vidriera + bolsa/tag/recibo)
  *   neutral   → sky     (detalle de proyecto)
  */
 /* Design studio: navy profundo + acento blue-500 + tipografía de
@@ -68,6 +69,14 @@
   --a50: 236 254 255; --a100: 207 250 254; --a200: 165 243 252;
   --a300: 103 232 249; --a400: 34 211 238; --a500: 6 182 212;
   --a600: 8 145 178; --a700: 14 116 144; --a800: 21 94 117; --a900: 22 78 99;
+}
+/* PyME: violeta profundo + acento violet — la vidriera del comercio
+   (motif-shop: tienda, bolsa, tag, recibo, carrito, chat). */
+.theme-pyme {
+  background-color: #0e0817;
+  --a50: 245 243 255; --a100: 237 233 254; --a200: 221 214 254;
+  --a300: 196 181 253; --a400: 167 139 250; --a500: 139 92 246;
+  --a600: 124 58 237; --a700: 109 40 217; --a800: 91 33 182; --a900: 76 29 149;
 }
 
 /* CRT scanline — va sobre todas las áreas (retro gamer signature). */
@@ -495,12 +504,99 @@
   50%      { transform: translateY(-16px) rotate(4deg); opacity: 1; }
 }
 
+/* ===== Shop — PyME =====
+   La vidriera del negocio: local con toldo, bolsa, etiqueta de
+   precio, recibo, carrito, burbuja de chat, cartel colgante,
+   moneda, paquete y tarjeta en violet line-art + puntos de
+   "balaustrada" como tile. */
+.motif-shop {
+  background-image:
+    /* tienda con toldo */    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 26'%3E%3Cpath d='M3 9 L5 3 H25 L27 9 M3 9 Q6 12 9 9 Q12 12 15 9 Q18 12 21 9 Q24 12 27 9 M5 13 V24 H25 V13 M10 24 V17 H16 V24' fill='none' stroke='%23a78bfa' stroke-opacity='.5' stroke-width='1.5'/%3E%3C/svg%3E"),
+    /* bolsa */               url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 8 H19 L20 22 H4 Z M8 8 V6 a4 4 0 0 1 8 0 V8' fill='none' stroke='%23c4b5fd' stroke-opacity='.5' stroke-width='1.5'/%3E%3C/svg%3E"),
+    /* etiqueta precio */     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 3 H12 L21 12 L12 21 L3 12 Z' fill='none' stroke='%23a78bfa' stroke-opacity='.5' stroke-width='1.5'/%3E%3Ccircle cx='8' cy='8' r='1.6' fill='%23a78bfa' fill-opacity='.5'/%3E%3C/svg%3E"),
+    /* recibo */              url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 26'%3E%3Cpath d='M4 2 H16 V24 L14 22 L12 24 L10 22 L8 24 L6 22 L4 24 Z' fill='none' stroke='%23ddd6fe' stroke-opacity='.45' stroke-width='1.4'/%3E%3Cpath d='M7 8 H13 M7 12 H13 M7 16 H11' stroke='%23ddd6fe' stroke-opacity='.45' stroke-width='1.2'/%3E%3C/svg%3E"),
+    /* carrito */             url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M2 3 H5 L7 14 H19 L21 6 H6' fill='none' stroke='%23a78bfa' stroke-opacity='.5' stroke-width='1.5'/%3E%3Ccircle cx='9' cy='18' r='1.6' fill='none' stroke='%23a78bfa' stroke-opacity='.5' stroke-width='1.4'/%3E%3Ccircle cx='16' cy='18' r='1.6' fill='none' stroke='%23a78bfa' stroke-opacity='.5' stroke-width='1.4'/%3E%3C/svg%3E"),
+    /* chat */                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M2 3 H22 V13 H12 L6 18 V13 H2 Z' fill='none' stroke='%23c4b5fd' stroke-opacity='.45' stroke-width='1.5'/%3E%3C/svg%3E"),
+    /* cartel colgante */     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 20'%3E%3Cpath d='M11 1 L5 6 M11 1 L17 6 M4 6 H18 V17 H4 Z' fill='none' stroke='%23a78bfa' stroke-opacity='.45' stroke-width='1.4'/%3E%3Cpath d='M7 11 H15' stroke='%23a78bfa' stroke-opacity='.45' stroke-width='1.3'/%3E%3C/svg%3E"),
+    /* moneda */              url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='8' fill='none' stroke='%23ddd6fe' stroke-opacity='.45' stroke-width='1.4'/%3E%3Ccircle cx='10' cy='10' r='4.5' fill='none' stroke='%23ddd6fe' stroke-opacity='.4' stroke-width='1.2'/%3E%3C/svg%3E"),
+    /* paquete */             url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 3 L21 7 V16 L12 20 L3 16 V7 Z M3 7 L12 11 L21 7 M12 11 V20' fill='none' stroke='%23c4b5fd' stroke-opacity='.45' stroke-width='1.4'/%3E%3C/svg%3E"),
+    /* tarjeta */             url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Crect x='2' y='2' width='22' height='14' rx='2' fill='none' stroke='%23a78bfa' stroke-opacity='.45' stroke-width='1.4'/%3E%3Cpath d='M2 7 H24 M5 12 H11' stroke='%23a78bfa' stroke-opacity='.45' stroke-width='1.3'/%3E%3C/svg%3E"),
+    /* dot-grid — última capa, tile repetido */
+    radial-gradient(circle, rgb(167 139 250 / .22) 1px, transparent 1.4px);
+  background-repeat:
+    no-repeat, no-repeat, no-repeat, no-repeat, no-repeat,
+    no-repeat, no-repeat, no-repeat, no-repeat, no-repeat,
+    repeat;
+  background-position:
+    7% 10%, 88% 9%, 32% 13%, 62% 8%, 86% 38%,
+    12% 44%, 44% 50%, 70% 58%, 20% 72%, 52% 78%,
+    0 0;
+  background-size:
+    42px 36px, 24px 24px, 24px 24px, 22px 28px, 28px 26px,
+    28px 26px, 24px 22px, 20px 20px, 26px 24px, 30px 21px,
+    28px 28px;
+  animation: shop-drift 50s ease-in-out infinite;
+}
+/* Moneda flotante — gira bobbeando como una ficha sobre el mostrador. */
+.motif-shop::before {
+  content: '';
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  top: 22%;
+  left: 14%;
+  width: 26px;
+  height: 26px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='8' fill='none' stroke='%23c4b5fd' stroke-opacity='.65' stroke-width='1.5'/%3E%3Ccircle cx='10' cy='10' r='4.5' fill='none' stroke='%23c4b5fd' stroke-opacity='.55' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-size: contain;
+  background-repeat: no-repeat;
+  animation: coin-spin 12s ease-in-out infinite;
+}
+/* Localito flotante — bob suave en el borde inferior derecho. */
+.motif-shop::after {
+  content: '';
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  top: 66%;
+  right: 5%;
+  width: 46px;
+  height: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 26'%3E%3Cpath d='M3 9 L5 3 H25 L27 9 M3 9 Q6 12 9 9 Q12 12 15 9 Q18 12 21 9 Q24 12 27 9 M5 13 V24 H25 V13 M10 24 V17 H16 V24' fill='none' stroke='%23a78bfa' stroke-opacity='.6' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-size: contain;
+  background-repeat: no-repeat;
+  animation: shop-bob 15s ease-in-out infinite;
+}
+@keyframes shop-drift {
+  0%, 100% {
+    background-position:
+      7% 10%, 88% 9%, 32% 13%, 62% 8%, 86% 38%,
+      12% 44%, 44% 50%, 70% 58%, 20% 72%, 52% 78%,
+      0 0;
+  }
+  50% {
+    background-position:
+      8.2% 9%, 86.8% 10%, 33.2% 12%, 60.8% 9%, 87% 37%,
+      13.2% 45%, 42.8% 51%, 71% 57%, 21% 71%, 53.3% 77%,
+      0 0;
+  }
+}
+@keyframes coin-spin {
+  0%, 100% { transform: translateY(0) rotateY(0deg); }
+  50%      { transform: translateY(-14px) rotateY(160deg); }
+}
+@keyframes shop-bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50%      { transform: translateY(-12px) rotate(2deg); }
+}
+
 /* Contenido por encima de los sprites en todos los motifs. */
 .motif-studio > *,
 .motif-gotham > *,
 .motif-mobile > *,
 .motif-stack > *,
-.motif-parrot > * {
+.motif-parrot > *,
+.motif-shop > * {
   position: relative;
   z-index: 1;
 }
@@ -518,7 +614,10 @@
   .motif-stack::before,
   .motif-stack::after,
   .motif-parrot,
-  .motif-parrot::after {
+  .motif-parrot::after,
+  .motif-shop,
+  .motif-shop::before,
+  .motif-shop::after {
     animation: none;
   }
 }

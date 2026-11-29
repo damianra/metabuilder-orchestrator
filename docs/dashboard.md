@@ -221,7 +221,12 @@ motif `motif-stack` = grid blueprint + iconografía db/`</>`/capas/
 cruza la vista y un bloque de capas que se ensambla), Mobile →
 **taller mobile** (emerald + motif `motif-mobile` = phones, app
 grids, wifi, ripple táctil, batería, burbuja de chat, barra de
-gestos + scanline sutil heredado del tema terminal), detalle → sky neutro. El cambio
+gestos + scanline sutil heredado del tema terminal), PyME →
+**vidriera violet** (`#0e0817` + rampa violet-500; motif `motif-shop`
+= sprites line-art de comercio — tienda con toldo, bolsa, etiqueta,
+recibo, carrito, chat, cartel colgante, moneda, paquete, tarjeta —
+con deriva por capa + moneda girando y localito flotante `fixed`),
+detalle → sky neutro. El cambio
 de tab corre `.animate-view-enter` (wrapper keyed) y los elementos
 interactivos llevan transición suave.
 
@@ -276,7 +281,9 @@ endpoints.
 La vista principal son seis tabs — **"PyME"** (`#/pyme`,
 `PymeWizard.jsx`: wizard guiado de 5 pasos para usuarios de negocio —
 tipo de comercio (preset → vertical+scope+compliance+idea base),
-datos (nombre/WhatsApp), opciones (scope/compliance/github),
+datos (nombre/WhatsApp), opciones (scope/compliance/github —
+los chips muestran labels de negocio: 'Términos y condiciones',
+'Pagos online', 'Datos fiscales'…, no los ids crudos),
 confirmación con resumen → `POST /api/runs`, y estado final con
 link al proyecto (poll de `/api/jobs` hasta ~15 min; `add-backend`
 solo cuando el job termina en `done` — el slug se deriva de los
