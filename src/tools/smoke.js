@@ -69,15 +69,23 @@ export async function smokeApp(dir, stack, {
     return { ok: true, strict, checks, skipped: `stack ${stack?.id ?? '?'} sin devCmd` };
   }
 
-  const base = `http://127.0.0.1:${t.devPort}`;
+  // Vite bindea `localhost` → en hosts donde localhost resuelve a
+  // ::1 (Node ≥20) escucha SOLO IPv6 y un probe a 127.0.0.1 muere en
+  // ECONNREFUSED con el server arriba → boot-fail espurio. Se prueban
+  // ambos loopbacks por llamada; el refuse del que no bindeó vuelve
+  // al instante, no come el deadline.
   const get = async (path) => {
-    try {
-      // Timeout corto: un endpoint colgado no debe comer el deadline.
-      const res = await fetchFn(base + path, { signal: AbortSignal.timeout(5_000) });
-      return { status: res.status };
-    } catch (e) {
-      return { status: null, error: e?.message ?? 'conn error' };
+    let lastError = 'conn error';
+    for (const host of ['127.0.0.1', '[::1]']) {
+      try {
+        // Timeout corto: un endpoint colgado no debe comer el deadline.
+        const res = await fetchFn(`http://${host}:${t.devPort}${path}`, { signal: AbortSignal.timeout(5_000) });
+        return { status: res.status };
+      } catch (e) {
+        lastError = e?.message ?? lastError;
+      }
     }
+    return { status: null, error: lastError };
   };
 
   // Puerto ocupado por otro proceso antes de spawnar → no podemos
