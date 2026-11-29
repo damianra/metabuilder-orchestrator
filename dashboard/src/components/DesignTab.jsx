@@ -9,6 +9,7 @@ import {
   Save,
   Send,
   Square,
+  Store,
   Trash2,
 } from 'lucide-react';
 import { api } from '../api.js';
@@ -342,6 +343,14 @@ export default function DesignTab({ onSaved, attachSlug }) {
         >
           {{ 'vite-react': 'React + Vite', nextjs: 'Next.js' }[status.frontendStackId] ?? status.frontendStackId ?? 'React + Vite'}
         </span>
+        {status.origin?.kind === 'pyme' && (
+          <span
+            title="Sesión creada desde el wizard PyME — este diseño ES la app de ese negocio"
+            className="flex items-center gap-1.5 rounded-lg bg-violet-500/15 px-2 py-0.5 text-xs font-semibold text-violet-300 ring-1 ring-violet-500/40"
+          >
+            <Store size={11} /> sesión PyME{status.origin.name ? ` · ${status.origin.name}` : ''}
+          </span>
+        )}
         {status.backend && (
           <span
             title={`El diseño se copia dentro de generated-apps/${status.backend.slug} al guardar`}

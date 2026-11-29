@@ -248,7 +248,10 @@ export default function PymeWizard({ onEnqueued }) {
     setDesignBusy('create');
     setError(null);
     try {
-      await api.createDesign();
+      await api.createDesign(undefined, undefined, undefined, {
+        kind: 'pyme',
+        name: form.name.trim(),
+      });
       setConflict(false);
       await sendDesign(brief());
       await refreshDesign();
@@ -578,18 +581,29 @@ export default function PymeWizard({ onEnqueued }) {
 
         {step === 5 && (
           <div className="space-y-3">
+            <p className="flex items-center gap-2 rounded-lg bg-accent-500/10 px-3 py-2 text-xs text-accent-200 ring-1 ring-accent-500/40">
+              <span
+                className="inline-block h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-white/30"
+                style={{ background: form.color }}
+              />
+              <span>
+                Estás diseñando la web de <span className="font-semibold">{form.name}</span> — los
+                cambios del chat se aplican sobre TU app, con tus specs de marca.
+              </span>
+            </p>
             {conflict ? (
               <div className="space-y-3">
-                <p className="text-sm text-amber-300">Ya hay un diseño en progreso en el estudio.</p>
+                <p className="text-sm text-amber-300">Ya hay un diseño en progreso en el estudio (de otra sesión).</p>
                 <p className="text-xs text-slate-400">
-                  Podés descartarlo y empezar el de {form.name || 'tu negocio'} con tus specs, o seguir el actual desde el tab Diseñar app.
+                  Descartarlo crea el diseño de <span className="font-semibold">{form.name || 'tu negocio'}</span> con tus
+                  specs de marca como primer mensaje. El diseño actual podés seguirlo desde el tab Diseñar app.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button onClick={discardAndCreate} disabled={Boolean(designBusy)} className={`${btn} bg-accent-600 text-white hover:bg-accent-700`}>
-                    {designBusy === 'discard' ? <LoaderCircle size={13} className="animate-spin" /> : <Sparkles size={13} />} descartar y empezar
+                    {designBusy === 'discard' ? <LoaderCircle size={13} className="animate-spin" /> : <Sparkles size={13} />} descartar y empezar el mío
                   </button>
                   <a href="#/" className={`${btn} text-accent-300 ring-1 ring-accent-400/50 hover:bg-accent-500/10`}>
-                    ir a Diseñar app
+                    seguir el diseño actual
                   </a>
                 </div>
               </div>
@@ -713,7 +727,7 @@ export default function PymeWizard({ onEnqueued }) {
                 </a>
               )}
               <a href="#/" className={`${btn} text-accent-300 ring-1 ring-accent-400/50 hover:bg-accent-500/10`}>
-                Diseñar app
+                diseñar otra app
               </a>
               {(savedSlug ? form.scope === 'fullstack' : form.scope === 'frontend' && job?.projectSlug && job?.status === 'done') &&
                 !backendQueued && (

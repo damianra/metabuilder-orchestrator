@@ -287,8 +287,10 @@ los chips muestran labels de negocio: 'Términos y condiciones',
 'Pagos online', 'Datos fiscales'…, no los ids crudos),
 confirmación con resumen (incluye swatch de marca + notas) con
 dos caminos: **"diseñar mi web"** abre el paso Diseño — la sesión
-del Design Studio embebida en el wizard (`createDesign` con brief
-armado desde nombre/vertical/marca/notas, chat SSE, botón "vista
+del Design Studio embebida en el wizard (`createDesign` con
+`origin:{kind:'pyme',name}` — queda como chip "sesión PyME" si el
+usuario abre el tab Diseñar app — y brief armado desde
+nombre/vertical/marca/notas como primer mensaje, chat SSE, botón "vista
 previa" → `designDev` + iframe sobre `designStatus().urls[0]`, y
 "guardar y continuar" → `POST /api/design/save` con `compliance`
 del wizard → `saveDesign` resuelve `complianceFor` + copia los
@@ -396,9 +398,14 @@ instalación y "re-chequear"; el header muestra chip "motor: <label>"
 para cambiarlo en cualquier momento (`POST /api/settings`).
 
 - `GET /api/design` — estado del workspace de diseño (`design-work/` en
-  la raíz, fuera de generated-apps): `exists`, historial `messages`.
-  `POST /api/design` crea el workspace copiando el app-skeleton
-  (409 si ya hay uno); `DELETE /api/design` lo descarta (frena el dev run).
+  la raíz, fuera de generated-apps): `exists`, historial `messages`,
+  `origin` (marca de procedencia: `{kind:'pyme', name}` cuando la
+  sesión la creó el wizard PyME — la UI la muestra como chip "sesión
+  PyME · nombre" para que el usuario sepa que el diseño ES su app).
+  `POST /api/design` crea el workspace copiando el app-skeleton —
+  `{for?, stackFrontend?, reference?, origin?}` (origin solo persiste
+  kind/name) — (409 si ya hay uno); `DELETE /api/design` lo descarta
+  (frena el dev run).
 - `POST /api/design/chat` — `{text, agent?}` → SSE `chunk`/`activity`
   por mensaje + `done`/`error`. El historial se repliega en cada prompt
   (la memoria vive en `design-state.json`, gitignored).

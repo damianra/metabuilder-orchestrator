@@ -44,11 +44,11 @@ export const api = {
       body: JSON.stringify(body),
     }),
   designStatus: () => req('/api/design'),
-  createDesign: (forSlug, stackFrontend, reference) =>
+  createDesign: (forSlug, stackFrontend, reference, origin) =>
     req('/api/design', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...(forSlug ? { for: forSlug } : {}), ...(stackFrontend ? { stackFrontend } : {}), ...(reference ? { reference } : {}) }),
+      body: JSON.stringify({ ...(forSlug ? { for: forSlug } : {}), ...(stackFrontend ? { stackFrontend } : {}), ...(reference ? { reference } : {}), ...(origin ? { origin } : {}) }),
     }),
   discardDesign: () => req('/api/design', { method: 'DELETE' }),
   archiveDesign: ({ slug, name, description } = {}) =>
