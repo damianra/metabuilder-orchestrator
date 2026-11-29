@@ -40,6 +40,7 @@ describe('PymeWizard', () => {
     });
     fireEvent.click(screen.getByText('siguiente'));
     fireEvent.click(screen.getByText('siguiente'));
+    fireEvent.click(screen.getByText('siguiente'));
     expect(screen.getByText('Estudio Gómez')).toBeTruthy();
     expect(screen.getByText(/Landing de servicios para "Estudio Gómez"/)).toBeTruthy();
   });

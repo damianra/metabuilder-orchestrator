@@ -59,11 +59,11 @@ export const api = {
     }),
   designDev: () => req('/api/design/dev', { method: 'POST' }),
   designStopDev: () => req('/api/design/stop-dev', { method: 'POST' }),
-  designSave: (slug) =>
+  designSave: (slug, compliance) =>
     req('/api/design/save', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(slug ? { slug } : {}),
+      body: JSON.stringify({ ...(slug ? { slug } : {}), ...(compliance ? { compliance } : {}) }),
     }),
 
   mobileStatus: () => req('/api/mobile'),

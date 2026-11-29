@@ -279,15 +279,27 @@ declara spec inferida). La sección no se renderiza si no hay
 endpoints.
 
 La vista principal son seis tabs — **"PyME"** (`#/pyme`,
-`PymeWizard.jsx`: wizard guiado de 5 pasos para usuarios de negocio —
+`PymeWizard.jsx`: wizard guiado de 7 pasos para usuarios de negocio —
 tipo de comercio (preset → vertical+scope+compliance+idea base),
-datos (nombre/WhatsApp), opciones (scope/compliance/github —
+datos (nombre/WhatsApp), "Tu marca" (color picker + chips de estilo
++ notas → brief de diseño), opciones (scope/compliance/github —
 los chips muestran labels de negocio: 'Términos y condiciones',
 'Pagos online', 'Datos fiscales'…, no los ids crudos),
-confirmación con resumen → `POST /api/runs`, y estado final con
-link al proyecto (poll de `/api/jobs` hasta ~15 min; `add-backend`
-solo cuando el job termina en `done` — el slug se deriva de los
-args antes de que el dir exista) — sin iframe del Design Studio),
+confirmación con resumen (incluye swatch de marca + notas) con
+dos caminos: **"diseñar mi web"** abre el paso Diseño — la sesión
+del Design Studio embebida en el wizard (`createDesign` con brief
+armado desde nombre/vertical/marca/notas, chat SSE, botón "vista
+previa" → `designDev` + iframe sobre `designStatus().urls[0]`, y
+"guardar y continuar" → `POST /api/design/save` con `compliance`
+del wizard → `saveDesign` resuelve `complianceFor` + copia los
+overlays missing-only — compliance fiscal/cookies preservados,
+a diferencia de un save standalone que solo deriva base) — o
+**"generar sin diseño"** → `POST /api/runs` directo, y estado
+final con link al proyecto (en ruta runs: poll de `/api/jobs`
+hasta ~15 min; `add-backend` solo cuando el job termina en `done`
+— el slug se deriva de los args antes de que el dir exista; en
+ruta diseño: link directo a `#/p/<slug>` + `add-backend` si scope
+fullstack + "publicar en GitHub" si eligió github)),
 **"Proyectos"** (`#/proyectos`,
 separado a la derecha del nav: es el inventario — `QueuePanel` +
 `ProjectList`, antes vivían dentro del tab Backend), "Backend"
@@ -392,9 +404,14 @@ para cambiarlo en cualquier momento (`POST /api/settings`).
   (la memoria vive en `design-state.json`, gitignored).
 - `POST /api/design/dev` — levanta el vite del workspace (misma lógica
   de run-dev) → url para el iframe de preview; `POST /api/design/stop-dev`.
-- `POST /api/design/save` — `{slug}` → mueve el workspace a
+- `POST /api/design/save` — `{slug, compliance?}` → mueve el workspace a
   `generated-apps/<slug>` con plan.json sintético (sin node_modules ni
   state files) → todas las acciones de proyecto quedan habilitadas.
+  `compliance` (csv de ids) lo envía el wizard PyME: `saveDesign` lo
+  resuelve con `complianceFor({idea, scope:'frontend', flag})` (base +
+  flag + inferencia por idea) y copia los overlay dirs faltantes
+  (missing-only, nunca pisa archivos existentes) — un save standalone
+  sin compliance solo persiste la lista base derivada del plan.
 - `/api/mobile*` — mismo contrato que `/api/design*` sobre
   `mobile-work/` (skeleton `app-skeleton-expo`, state en
   `mobile-state.json`, `save` produce plan sintético con
