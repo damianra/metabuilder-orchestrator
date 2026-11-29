@@ -400,23 +400,30 @@ export async function saveDesign(slug, { compliance = null } = {}) {
   if (attachTo) return saveDesignAttach(attachTo);
   const dest = join(config.generatedAppsDir, slug);
   if (existsSync(dest)) return { ok: false, error: `ya existe ${slug}` };
+  const state = readState(); // leer antes de borrar statePath (plan usa messages/created)
+  // Compliance (v16+pyme): la ruta run aplica overlays en preflight —
+  // una app guardada desde diseño recibe los mismos componentes
+  // determinísticos (nunca pisa lo que el agente ya pudo escribir en el
+  // chat). Resolución idéntica al pipeline: flag > inferencia por idea.
+  // Resolver ANTES del cpSync — un id inválido lanza aquí y no deja
+  // generated-apps/<slug> a medio crear (todo retry daría "ya existe").
+  let complianceIds;
+  try {
+    complianceIds = complianceFor({
+      idea: state.messages?.find((m) => m.role === 'user')?.text ?? '',
+      scope: 'frontend',
+      flag: Array.isArray(compliance) ? compliance.join(',') : compliance,
+    });
+  } catch (e) {
+    return { ok: false, error: `compliance inválido: ${e.message}` };
+  }
   stopDevRun(DESIGN_DIR);
   mkdirSync(config.generatedAppsDir, { recursive: true });
-  const state = readState(); // leer antes de borrar statePath (plan usa messages/created)
   // Sin node_modules ni state files de sesión — la app guardada arranca
   // con install propio (awaitInstall en dest) y sin el historial del chat.
   cpSync(DESIGN_DIR, dest, {
     recursive: true,
     filter: (src) => !SAVE_EXCLUDE.has(basename(src)),
-  });
-  // Compliance (v16+pyme): la ruta run aplica overlays en preflight —
-  // una app guardada desde diseño recibe los mismos componentes
-  // determinísticos (nunca pisa lo que el agente ya pudo escribir en el
-  // chat). Resolución idéntica al pipeline: flag > inferencia por idea.
-  const complianceIds = complianceFor({
-    idea: state.messages?.find((m) => m.role === 'user')?.text ?? '',
-    scope: 'frontend',
-    flag: Array.isArray(compliance) ? compliance.join(',') : compliance,
   });
   for (const rel of complianceOverlayDirs(complianceIds)) {
     const odir = join(config.rootDir, 'src', 'compliance', rel);

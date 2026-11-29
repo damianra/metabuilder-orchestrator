@@ -21,7 +21,8 @@ import {
 import { api } from '../api.js';
 
 // Wizard PyME (v16 #13): alta guiada para usuarios de negocio —
-// 5 pasos sobre los endpoints existentes (options/enqueueRun/jobs).
+// 7 pasos sobre los endpoints existentes: runs (options/enqueueRun/
+// jobs) o la sesión de diseño embebida (design*/save con compliance).
 
 // Misma lógica que src/tools/slug.js — POST /api/runs exige `name` ya
 // slugificado (SLUG_RE) pero el nombre de negocio es texto libre.
